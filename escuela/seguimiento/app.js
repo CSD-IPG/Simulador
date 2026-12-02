@@ -1,3 +1,4 @@
+import {summarizeStaff} from './staff-activity.js';
 import {SUPABASE_URL,ANON_KEY} from './config.js';
 import {parseWorkbook,analyze,suggestedAction,gradeLabels,gradeStatus} from './analysis.js';
 const $=id=>document.getElementById(id);
@@ -13,6 +14,8 @@ const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 let token=sessionStorage.getItem('seguimiento_token')||sessionStorage.getItem('csd_token')||'',user,model,period='',tab='dashboard',preview,request=0,caseRut='',page=0,subjectPage=0;
 let filters={},caseFilters={},pendingId='',alertItems=[];
 const admin=()=>user?.role==='Dirección';
+const canSeeStaffActivity=()=>admin()&&user.email?.toLowerCase()==='alicia.reyes@ipg.cl';
+let staffActivityView={email:null,filter:'open',page:0};
 const staffName=v=>({'catalina.roman@ipg.cl':'Catalina Román','nicolas.cabrera@ipg.cl':'Nicolás Cabrera','matias.guerrero@ipg.cl':'Matías Guerrero','nayaret.mendez@ipg.cl':'Nayaret Méndez','nidia.olavarria@ipg.cl':'Nidia Olavarría'}[v]||v||'Sin asignar');
 function status(msg='',bad=false){$('alert').textContent=msg;$('alert').className=bad?'error':'';}
 function showLogin(){request++;alertItems=[];user=null;model=null;preview=null;caseRut='';$('content').replaceChildren();$('caseDetail').replaceChildren();$('preview').replaceChildren();for(const d of document.querySelectorAll('dialog[open]'))d.close();$('app').hidden=true;$('login').hidden=false;}
@@ -69,6 +72,7 @@ $('logout').onclick=()=>{const previousToken=token;sessionStorage.removeItem('se
 async function start(preferred=linkedCase?linkedPeriod:period){
  const oldRole=user?.role;user=await api('inicio');if(!oldRole)tab=admin()?'dashboard':'cases';if(!admin())tab='cases';
  $('login').hidden=true;$('app').hidden=false;$('identity').textContent=user.role+' · '+user.email;document.querySelectorAll('[data-admin]').forEach(n=>n.hidden=!admin());
+ $('staffActivityTab').hidden=!canSeeStaffActivity();
  const periods=user.periods||[];$('period').innerHTML=periods.length?options(periods.map(p=>[p.period,periodName(p.period)]),preferred):'<option>Sin cierres disponibles</option>';
  $('period').disabled=!periods.length;await load(periods.some(p=>p.period===preferred)?preferred:periods[0]?.period||'');
  if(linkedCase&&user){
@@ -93,8 +97,9 @@ $('tabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset
 function render(){if(!user)return;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-current',String(x.dataset.tab===tab)));
  if(tab==='team'&&admin())return drawTeam();
  if(tab==='alerts')return drawAlerts();
+ if(tab==='staffActivity'&&!canSeeStaffActivity()){tab=admin()?'dashboard':'cases';return render();}
  if(!model){$('content').innerHTML='<div class="card empty"><h2>'+(admin()?'Aún no hay un cierre cargado':'Sin fichas asignadas')+'</h2><p>'+(admin()?'Use «Cargar cierre» para validar el consolidado de notas de U+ e iniciar el análisis.':'Las fichas aparecerán cuando la Dirección le asigne estudiantes.')+'</p></div>';return}
- if(tab==='dashboard'&&admin())drawDash();else if(tab==='exports'&&admin())drawExports();else drawCases();
+ if(tab==='dashboard'&&admin())drawDash();else if(tab==='exports'&&admin())drawExports();else if(tab==='staffActivity')drawStaffActivity();else drawCases();
 }
 async function loadAlerts(){const actor=token;const data=await api('alertas');if(actor!==token||!user)return;alertItems=data.items||[];const b=$('alertTab');if(b){const n=alertItems.filter(a=>!a.read).length;b.textContent='🔔 Notificaciones'+(n?' ('+n+')':'');}}
 function drawAlerts(){
@@ -235,7 +240,7 @@ function openCase(rut){
  '<h3 style="margin-top:20px">Historial de intervenciones</h3>'+(hist||'<p class="muted">Aún no se registran intervenciones.</p>')+
  (t.closed?'':'<form id="eventForm"><h3>Registrar intervención</h3><div class="fields"><label>Canal<select name="channel">'+options(['Correo institucional','Llamada','Reunión','Aula virtual','Otro'])+'</select></label><label>Resultado<select name="outcome">'+options(['Intento sin respuesta','Contacto efectivo','Derivado','Cerrado','Cerrado por acción académica alternativa'])+'</select></label></div><label>Gestión realizada y acuerdos<textarea name="note" required maxlength="4000"></textarea></label><label>Recurso del CSD recomendado<input name="csd" maxlength="300"></label><div class="fields"><label>Área de derivación<input name="referral" maxlength="300"></label><label>Próximo seguimiento<input name="next_date" type="date"></label></div><p id="suggestedDate" class="muted"></p><label>Motivo si modifica la fecha sugerida<input name="reason" maxlength="1000"></label><label>Evidencia CSD<select name="evidence">'+options(['No solicitada','Pendiente','Recibida','Revisada','No recibida'],t.evidence||'No solicitada')+'</select></label><p class="muted">Al recomendar un recurso CSD, solicite al estudiante enviar evidencia de realización al responsable por canal institucional en cuatro semanas. Registre su recepción y revisión en una intervención posterior.</p><label class="notice"><input type="checkbox" name="cerrar" value="true" id="closeCase"> Confirmo que las gestiones se encuentran concluidas y solicito cerrar este caso. Si el estudiante retoma el contacto y su ficha sigue vigente, podrá reabrirla.</label><button>Guardar intervención</button></form>');
  if(!dialog.open)dialog.showModal();
- const refresh=async()=>{const p=period;const raw=await api('leer',{periodo:p});if(p!==period||!user)return;model={...model,...raw,analysis:analyze(raw.rows)};drawCases();openCase(rut)};
+ const refresh=async()=>{const p=period;const raw=await api('leer',{periodo:p});if(p!==period||!user)return;model={...model,...raw,analysis:analyze(raw.rows)};render();openCase(rut)};
  $('downloadCase').onclick=e=>busy(e.currentTarget,async()=>{const {generateCaseSheet}=await import('./office.js');const {blob,filename}=await generateCaseSheet({period,caseData:c,tracking:t});const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),45000);status('Ficha individual descargada.')});
  if(t.closed){
   const form=$('reopenForm');
@@ -266,6 +271,69 @@ function openCase(rut){
    values.note=alternativePrefix+note;
   }
   if(values.cerrar==='true'&&values.outcome!=='Cerrado')throw Error('Seleccione el resultado Cerrado para cerrar la ficha.');await api('intervenir',{...values,periodo:period,rut,id:pendingId});await refresh();status('Intervención guardada.')})};
+}
+function drawStaffActivity(){
+ if(!canSeeStaffActivity())return;
+ const content=$('content');
+ const people=summarizeStaff(user.members||[],model.tracking,todayCL());
+ const summaries=people.map(({email,role,cases,interventions,attended},index)=>[
+  html(staffName(email)),html(role),fmt(interventions.length),fmt(attended.size),
+  fmt(cases.filter(c=>c.scope==='Responsable').length),fmt(cases.filter(c=>c.scope==='Supervisión').length),
+  fmt(cases.filter(c=>c.untouched).length),fmt(cases.filter(c=>c.referred).length),fmt(cases.filter(c=>c.overdue).length),
+  '<button class="secondary" type="button" data-user-index="'+index+'">Ver detalle</button>'
+ ]);
+ content.innerHTML='<section class="card"><h2>Gestiones por usuario</h2><p>'+html(periodName(period))+'</p>'+
+  '<p>Las intervenciones se cuentan por autor. Los casos abiertos se muestran por responsable y supervisor. Una ficha puede aparecer en ambas carteras.</p>'+
+  '<p class="muted">Sin intervención identifica una ficha sin gestiones registradas. Derivado pendiente identifica una ficha abierta cuya última gestión fue una derivación.</p>'+
+  (summaries.length?table(['Usuario','Perfil','Intervenciones','Fichas intervenidas','Abiertos a cargo','Abiertos en supervisión','Sin intervención','Derivados pendientes','Vencidos','Detalle'],summaries):'<p>Sin gestiones ni usuarios para este ciclo.</p>')+
+  '</section><section id="staffDetail" class="card" hidden></section>';
+ content.querySelectorAll('[data-user-index]').forEach(button=>button.onclick=()=>{
+  staffActivityView={email:people[Number(button.dataset.userIndex)].email,filter:'open',page:0};
+  detail();
+  $('staffDetail').scrollIntoView({block:'nearest'});
+ });
+ detail();
+
+ function detail(){
+  const section=$('staffDetail');
+  const current=people.find(row=>row.email===staffActivityView.email);
+  section.hidden=!current;
+  if(!current)return;
+  const views=[['open','Casos abiertos'],['untouched','Sin intervención'],['referred','Derivados pendientes'],
+   ['overdue','Vencidos'],['interventions','Intervenciones realizadas']];
+  section.innerHTML='<h3>'+html(staffName(current.email))+'</h3>'+
+   '<label>Ver<select id="staffActivityFilter">'+options(views,staffActivityView.filter)+'</select></label><div id="staffActivityList"></div>';
+  $('staffActivityFilter').onchange=e=>{
+   staffActivityView.filter=e.target.value;
+   staffActivityView.page=0;
+   list();
+  };
+  list();
+
+  function list(){
+   const filter=staffActivityView.filter;
+   const showEvents=filter==='interventions';
+   const rows=showEvents?current.interventions:current.cases.filter(entry=>filter==='open'||entry[filter]);
+   const per=20;
+   staffActivityView.page=Math.min(staffActivityView.page,Math.max(0,Math.ceil(rows.length/per)-1));
+   const page=staffActivityView.page;
+   const shown=rows.slice(page*per,(page+1)*per);
+   const heading=showEvents?['Estudiante','Carrera','Fecha','Canal','Resultado']:['Estudiante','Carrera','Vínculo','Última gestión','Área de derivación','Próximo seguimiento'];
+   const data=shown.map(({rut,record,event,scope},index)=>[
+    '<button type="button" class="textbtn" data-staff-case="'+index+'">'+html(record.name||rut)+'</button>',
+    html(record.career),
+    ...(showEvents?[html(new Date(event.created_at).toLocaleString('es-CL',{timeZone:'America/Santiago'})),html(event.channel),html(event.outcome)]:
+     [html(scope),html(stateOf(record)),html(record.events[0]?.referral||'—'),html(record.due||'Sin programar')])
+   ]);
+   const container=$('staffActivityList');
+   container.innerHTML=rows.length?table(heading,data)+pager('staffActivity',rows.length,page,per):'<p>Sin registros para esta vista.</p>';
+   if(!rows.length)return;
+   bindPager('staffActivity',delta=>{staffActivityView.page+=delta;list()});
+   container.querySelectorAll('[data-staff-case]').forEach(button=>button.onclick=()=>{
+    openCase(shown[Number(button.dataset.staffCase)].rut);
+   });
+  }
+ }
 }
 function drawTeam(){
  if(!admin())return;
