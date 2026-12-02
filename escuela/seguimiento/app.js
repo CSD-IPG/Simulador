@@ -222,18 +222,34 @@ function openCase(rut){
   '. Se requieren al menos tres desde el último contacto efectivo.</p><button type="button" class="secondary" id="closeWithoutReply"'+
   (attempts<3||t.evidence==='Recibida'?' disabled':'')+'>Cerrar por falta de respuesta</button>'+
   (t.evidence==='Recibida'?'<p>Revise la evidencia recibida antes del cierre.</p>':'')+'</div>';
+ const reopenForm=t.closed&&t.active?'<form id="reopenForm" class="notice"><h3>Reabrir caso</h3>'+
+  '<label>Canal del nuevo contacto<select name="channel">'+options(['Correo institucional','Llamada','Reunión','Aula virtual','Otro'])+'</select></label>'+
+  '<label>Motivo de reapertura<textarea name="note" required maxlength="1000"></textarea></label>'+
+  '<button type="submit" class="secondary">Reabrir caso</button></form>':'';
  const hist=t.events.map(ev=>'<article class="history"><b>'+html(ev.outcome)+'</b> · '+html(ev.channel)+'<br><small>'+html(new Date(ev.created_at).toLocaleString('es-CL',{timeZone:'America/Santiago'}))+' · '+html(ev.author)+'</small><p>'+html(ev.note)+'</p>'+[['Recurso CSD',ev.csd],['Derivación',ev.referral],['Próximo seguimiento',ev.next_date],['Fecha sugerida',ev.suggested_date],['Motivo de cambio',ev.reschedule_reason],['Evidencia CSD',ev.evidence]].filter(x=>x[1]).map(([k,v])=>'<p>'+k+' · '+html(v)+'</p>').join('')+'</article>').join('');
- $('caseDetail').innerHTML='<h3>'+html(c.name)+'</h3><p>'+html(c.rut)+' · '+html(c.career)+'</p>'+(t.active?'<div class="notice">'+html(suggestedAction(c))+' <a href="../../" target="_blank" rel="noopener">Abrir CSD</a></div>'+table(['Asignatura','Sección','Nota final','Situación'],c.subjects.map(r=>[html(r.subject),html(r.section),r.grade.toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1}),html(gradeLabels[gradeStatus(r.grade)])+(r.review?'<br><small>Revisar cierre con Registro Curricular</small>':'')])):'<p class="notice">Esta ficha quedó archivada al actualizar el cierre. Su historial está disponible para consulta.</p>')+assignments+manualNotice(t)+closeWithoutReply+
+ $('caseDetail').innerHTML='<h3>'+html(c.name)+'</h3><p>'+html(c.rut)+' · '+html(c.career)+'</p>'+(t.active?'<div class="notice">'+html(suggestedAction(c))+' <a href="../../" target="_blank" rel="noopener">Abrir CSD</a></div>'+table(['Asignatura','Sección','Nota final','Situación'],c.subjects.map(r=>[html(r.subject),html(r.section),r.grade.toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1}),html(gradeLabels[gradeStatus(r.grade)])+(r.review?'<br><small>Revisar cierre con Registro Curricular</small>':'')])):'<p class="notice">Esta ficha quedó archivada al actualizar el cierre. Su historial está disponible para consulta.</p>')+assignments+manualNotice(t)+closeWithoutReply+reopenForm+
  '<div class="notice"><strong>Estado: '+(t.closed?'CERRADO':'ABIERTO')+'</strong>'+(t.closed?'<p>Cierre registrado: '+html(t.closed_at?new Date(t.closed_at).toLocaleString('es-CL',{timeZone:'America/Santiago'}):'Sin fecha')+' · Responsable del cierre: '+html(t.closed_by||'No registrado')+'</p>':'<p>La ficha permanecerá activa hasta confirmar el cierre.</p>')+'</div><p><button type="button" class="secondary" id="downloadCase">Descargar ficha de gestión (Word)</button></p>'+
  '<p><small>Responsable asignado: '+html(staffName(t.assignee))+' · Supervisor de carrera: '+html(staffName(t.supervisor))+' · Supervisión general: Dirección de Escuela'+'. La identificación de supervisión no equivale a una firma o aprobación.</small></p>'+
  (!t.closed?'<div class="notice"><strong>Próximo seguimiento: '+html(t.due||'Sin programar')+' · '+html(deadline(t))+'</strong><p>Fecha sugerida: '+html(t.suggested_due||'—')+' · Evidencia CSD: '+html(t.evidence||'No solicitada')+'</p><form id="reschedule"><label>Nueva fecha<input type="date" name="next_date" required value="'+html(t.due||followDate())+'"></label><label>Motivo de reprogramación<input name="reason" required maxlength="1000"></label><button class="secondary">Guardar reprogramación</button></form></div>':'')+((t.schedule_history||[]).length?'<h3>Historial de reprogramaciones</h3>'+t.schedule_history.map(h=>'<p>'+html(h.previous||'—')+' → '+html(h.next)+' · '+html(h.reason)+' · '+html(h.author)+' · '+html(h.at)+'</p>').join(''):'')+
  solicitudesIPG(t.solicitudes_ipg)+
  '<h3 style="margin-top:20px">Historial de intervenciones</h3>'+(hist||'<p class="muted">Aún no se registran intervenciones.</p>')+
- (t.closed?'':'<form id="eventForm"><h3>Registrar intervención</h3><div class="fields"><label>Canal<select name="channel">'+options(['Correo institucional','Llamada','Reunión','Aula virtual','Otro'])+'</select></label><label>Resultado<select name="outcome">'+options(['Intento sin respuesta','Contacto efectivo','Derivado','Cerrado','Cerrado por acción académica alternativa'])+'</select></label></div><label>Gestión realizada y acuerdos<textarea name="note" required maxlength="4000"></textarea></label><label>Recurso del CSD recomendado<input name="csd" maxlength="300"></label><div class="fields"><label>Área de derivación<input name="referral" maxlength="300"></label><label>Próximo seguimiento<input name="next_date" type="date"></label></div><p id="suggestedDate" class="muted"></p><label>Motivo si modifica la fecha sugerida<input name="reason" maxlength="1000"></label><label>Evidencia CSD<select name="evidence">'+options(['No solicitada','Pendiente','Recibida','Revisada','No recibida'],t.evidence||'No solicitada')+'</select></label><p class="muted">Al recomendar un recurso CSD, solicite al estudiante enviar evidencia de realización al responsable por canal institucional en cuatro semanas. Registre su recepción y revisión en una intervención posterior.</p><label class="notice"><input type="checkbox" name="cerrar" value="true" id="closeCase"> Confirmo que las gestiones se encuentran concluidas y solicito cerrar este caso. Una vez cerrado, quedará sólo para consulta.</label><button>Guardar intervención</button></form>');
+ (t.closed?'':'<form id="eventForm"><h3>Registrar intervención</h3><div class="fields"><label>Canal<select name="channel">'+options(['Correo institucional','Llamada','Reunión','Aula virtual','Otro'])+'</select></label><label>Resultado<select name="outcome">'+options(['Intento sin respuesta','Contacto efectivo','Derivado','Cerrado','Cerrado por acción académica alternativa'])+'</select></label></div><label>Gestión realizada y acuerdos<textarea name="note" required maxlength="4000"></textarea></label><label>Recurso del CSD recomendado<input name="csd" maxlength="300"></label><div class="fields"><label>Área de derivación<input name="referral" maxlength="300"></label><label>Próximo seguimiento<input name="next_date" type="date"></label></div><p id="suggestedDate" class="muted"></p><label>Motivo si modifica la fecha sugerida<input name="reason" maxlength="1000"></label><label>Evidencia CSD<select name="evidence">'+options(['No solicitada','Pendiente','Recibida','Revisada','No recibida'],t.evidence||'No solicitada')+'</select></label><p class="muted">Al recomendar un recurso CSD, solicite al estudiante enviar evidencia de realización al responsable por canal institucional en cuatro semanas. Registre su recepción y revisión en una intervención posterior.</p><label class="notice"><input type="checkbox" name="cerrar" value="true" id="closeCase"> Confirmo que las gestiones se encuentran concluidas y solicito cerrar este caso. Si el estudiante retoma el contacto y su ficha sigue vigente, podrá reabrirla.</label><button>Guardar intervención</button></form>');
  if(!dialog.open)dialog.showModal();
  const refresh=async()=>{const p=period;const raw=await api('leer',{periodo:p});if(p!==period||!user)return;model={...model,...raw,analysis:analyze(raw.rows)};drawCases();openCase(rut)};
  $('downloadCase').onclick=e=>busy(e.currentTarget,async()=>{const {generateCaseSheet}=await import('./office.js');const {blob,filename}=await generateCaseSheet({period,caseData:c,tracking:t});const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),45000);status('Ficha individual descargada.')});
- if(t.closed)return;
+ if(t.closed){
+  const form=$('reopenForm');
+  if(form)form.onsubmit=e=>{
+   e.preventDefault();
+   busy(e.submitter,async()=>{
+    await api('reabrir',{...Object.fromEntries(new FormData(form)),periodo:period,rut});
+    caseFilters.group='todas';
+    await refresh();
+    status('Caso reabierto y próximo seguimiento programado.');
+   });
+  };
+  return;
+ }
  $('reschedule').onsubmit=e=>{e.preventDefault();busy(e.submitter,async()=>{await api('reprogramar',{...Object.fromEntries(new FormData(e.target)),periodo:period,rut,prev:t.due||''});await refresh();status('Fecha reprogramada.')})};
  $('closeWithoutReply').onclick=e=>busy(e.currentTarget,async()=>{
   if(!confirm('¿Cerrar el caso por falta de respuesta después de '+fmt(attempts)+' intentos registrados?'))return;
@@ -290,10 +306,49 @@ function drawTeam(){
 }
 $('inviteDialog').addEventListener('close',()=>{$('inviteLink').value='';$('inviteMessage').textContent='';});
 $('copyInvite').onclick=async()=>{try{await navigator.clipboard.writeText($('inviteLink').value);$('copied').textContent='Enlace copiado.'}catch{$('inviteLink').select();$('copied').textContent='El enlace está seleccionado. Cópielo con el teclado.'}};
+function downloadStateSuggestions(month,rows){
+ const fields=['Ciclo','RUT','Estudiante','Carrera','Responsable','Fecha de cierre','Intentos sin respuesta','Sugerencia'];
+ const cell=value=>{
+  let safe=String(value??'');
+  if(/^\s*[=+@-]/.test(safe))safe="'"+safe;
+  return '"'+safe.replaceAll('"','""')+'"';
+ };
+ const data=rows.map(row=>[periodName(row.periodo),row.rut,row.nombre,row.carrera,staffName(row.responsable),
+  new Date(row.fecha).toLocaleDateString('es-CL',{timeZone:'America/Santiago'}),row.intentos,
+  'Revisar si corresponde cambio de estado académico a Eliminado']);
+ const csv=[fields,...data].map(row=>row.map(cell).join(';')).join('\r\n');
+ const link=document.createElement('a');
+ const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+ link.href=url;
+ link.download='Sugerencias_cambio_de_estado_academico_'+month+'.csv';
+ document.body.append(link);
+ link.click();
+ link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),45000);
+}
+function bindStateSuggestions(){
+ const form=$('stateSuggestionsForm');
+ form.elements.month.value=todayCL().slice(0,7);
+ form.onsubmit=e=>{
+  e.preventDefault();
+  busy(e.submitter,async()=>{
+   const month=form.elements.month.value,actor=token;
+   const rows=await api('sugerencias_estado_academico',{mes:month});
+   if(actor!==token||!admin()||!form.isConnected||month!==form.elements.month.value)return;
+   if(!rows.length){status('No hay casos cerrados por falta de respuesta pendientes de revisión en el mes seleccionado.');return}
+   downloadStateSuggestions(month,rows);
+   status('Reporte mensual descargado. Casos para revisión: '+fmt(rows.length)+'.');
+  });
+ };
+}
 function drawExports(){
  if(!admin())return;
  const files=[['informe','Word','Informe académico','Análisis del cierre, indicadores de rendimiento y focos de seguimiento.'],['contactos','Excel','Reporte de contacto','Fichas de estudiantes, responsables e intervenciones registradas.'],['presentacion','PowerPoint','Presentación de resultados','Diapositivas institucionales para el Consejo de Escuela.'],['tablero','Excel','Tablero de información','Indicadores, desgloses y base del ciclo para su análisis.']];
- $('content').innerHTML='<section class="card"><h2>Reportes del cierre</h2><p>'+html(periodName(period))+' · Versión '+fmt(model.version)+' · '+html(model.filename)+'</p><p class="muted">Las descargas consideran el ciclo completo. El reporte de contacto incluye las gestiones guardadas hasta el momento de la descarga.</p></section><div class="files">'+files.map(([key,type,title,desc])=>'<article class="card"><span class="filetype">'+type+'</span><div><h3>'+title+'</h3><p>'+desc+'</p></div><button data-file="'+key+'">Descargar '+type+'</button></article>').join('')+'</div>';
+ $('content').innerHTML='<section class="card"><h2>Reportes del cierre</h2><p>'+html(periodName(period))+' · Versión '+fmt(model.version)+' · '+html(model.filename)+'</p><p class="muted">Las descargas consideran el ciclo completo. El reporte de contacto incluye las gestiones guardadas hasta el momento de la descarga.</p></section><div class="files">'+files.map(([key,type,title,desc])=>'<article class="card"><span class="filetype">'+type+'</span><div><h3>'+title+'</h3><p>'+desc+'</p></div><button data-file="'+key+'">Descargar '+type+'</button></article>').join('')+'</div>'+
+  '<section class="card"><h2>Sugerencias cambio de estado académico</h2><p>Casos vigentes cerrados por falta de respuesta, según el mes de cierre. Dirección revisa si corresponde sugerir el estado Eliminado.</p>'+
+  '<form id="stateSuggestionsForm"><label>Mes de cierre<input type="month" name="month" required></label>'+
+  '<button type="submit">Descargar reporte mensual (CSV)</button></form></section>';
+ bindStateSuggestions();
  $('content').querySelectorAll('[data-file]').forEach(btn=>btn.onclick=()=>busy(btn,async()=>{const p=period,base=model,actor=token;const raw=await api('reporte',{periodo:p});if(!admin()||actor!==token||period!==p)throw Error('Cambió el cierre seleccionado. Vuelva a descargar.');const current={...base,...raw,analysis:analyze(raw.rows)};const {generateOffice}=await import('./office.js');const {blob,filename}=await generateOffice(btn.dataset.file,current);if(!admin()||actor!==token||period!==p)return;const link=document.createElement('a'),url=URL.createObjectURL(blob);link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),45000);status('Descarga preparada para '+periodName(p)+'.')}));
 }
 $('openImport').onclick=()=>{if(!admin())return;preview=null;const d=$('importDialog');cleanDialog(d);$('loadForm').reset();$('year').value=period?+period.slice(0,4):new Date().getFullYear();$('cycle').value=period?Math.min(10,+period.slice(5)+1):'';$('preview').replaceChildren();d.showModal()};
