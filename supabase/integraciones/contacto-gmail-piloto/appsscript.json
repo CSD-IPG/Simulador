@@ -1,0 +1,14 @@
+{
+  "timeZone": "America/Santiago",
+  "dependencies": {
+    "enabledAdvancedServices": [
+      {"userSymbol": "Gmail", "serviceId": "gmail", "version": "v1"}
+    ]
+  },
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/userinfo.email",
+    "https://www.googleapis.com/auth/gmail.send",
+    "https://www.googleapis.com/auth/gmail.metadata"
+  ],
+  "runtimeVersion": "V8"
+}
