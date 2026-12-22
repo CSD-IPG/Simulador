@@ -8,4 +8,14 @@ assert.equal(r.excluded,1);assert.equal(r.duplicates,1);assert.deepEqual(connect
 assert.throws(()=>parseConnectionRows([header,a,row('11111111-1','A_2026_5','CON CONEXIÓN',3,'OK')],'2026-05'),/duplicada/);
 assert.throws(()=>parseConnectionRows([header,a],'2026-04'),/período/);
 assert.throws(()=>parseConnectionRows([header,row('11111111-1','A_2026_5','CON CONEXIÓN',-1,'OK')],'2026-05'),/incoherentes/);
-console.log('Pruebas de conexión correctas');
+// Umbral inclusivo confirmado: los días 6, 7 y 8 deben distinguirse aunque Excel indique otra clasificación.
+const boundary=parseConnectionRows([header,
+ row('44444444-4','A_2026_5','CON CONEXIÓN',6,'EN RIESGO'),
+ row('55555555-5','A_2026_5','CON CONEXIÓN',7,'OK'),
+ row('66666666-6','A_2026_5','CON CONEXIÓN',8,'OK'),
+ row('77777777-7','A_2026_5','SIN CONEXIÓN','NUNCA','EN RIESGO')
+],'2026-05');
+assert.deepEqual(boundary.rows.map(x=>x.risk),[false,true,true,true]);
+assert.deepEqual(boundary.rows.map(x=>x.reportedRisk),[true,false,false,true]);
+assert.equal(connectionSummary(boundary.rows).riskStudents,3);
+console.log('Pruebas de conexión correctas, incluido umbral de 6/7/8 días y nunca conectado');
