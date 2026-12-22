@@ -1,0 +1,29 @@
+name: Seguimiento conexión - prueba de navegador
+on:
+  push:
+    branches:
+      - seguimiento-conexion-ciclo5
+    paths:
+      - 'escuela/seguimiento/**'
+      - 'qa/seguimiento-conexion.mjs'
+      - '.github/workflows/seguimiento-conexion.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar navegador de prueba
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Probar motor y flujo de navegador con datos sintéticos
+        run: |
+          node escuela/seguimiento/connection.test.mjs
+          node qa/seguimiento-conexion.mjs
