@@ -1,0 +1,28 @@
+name: Seguimiento ENT - pruebas
+on:
+  push:
+    branches:
+      - seguimiento-ent-importacion
+      - main
+    paths:
+      - 'escuela/seguimiento/**'
+      - 'qa/seguimiento-ent.mjs'
+      - '.github/workflows/seguimiento-ent.yml'
+  pull_request:
+    paths:
+      - 'escuela/seguimiento/**'
+      - 'qa/seguimiento-ent.mjs'
+      - '.github/workflows/seguimiento-ent.yml'
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node escuela/seguimiento/ent.test.mjs
+      - run: npm install --no-save playwright@1.57.0
+      - run: npx playwright install --with-deps chromium
+      - run: node qa/seguimiento-ent.mjs
+      - run: node qa/seguimiento-conexion.mjs

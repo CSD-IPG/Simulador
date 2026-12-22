@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {guessMapping,suggestHeader,parseEntRows,analyzeEnt} from './ent.mjs';
+const h=['RUT estudiante','Nombre completo estudiante','Escuela','Nombre carrera','Nombre asignatura','ID aplicación ENT','N.º unidad evaluada','Código criterio','ID pregunta / dimensión','Estado de evidencia','Puntaje máximo','Puntaje obtenido','Nota ENT obtenida','Nota ENT ingresada','Nota final ENT'];
+const row=(rut,c,q,s,max,score,g=3.5,e=4,school='Escuela de Gestión, Negocios y Marítima')=>[rut,'QA sintético',school,'Carrera ficticia','Asignatura ficticia','APP1','1',c,q,s,max,score,g,e,4];
+const rows=[['Título'],h,row('0-0','C1','P1','Calificada',10,5),row('0-0','C1','P2','Calificada',20,12),row('0-0','C2','P3','Calificada',10,6),row('0-0','C3','P4','Calificada',10,''),row('1-9','C1','P1','No rindió',10,0,'',''),row('2-7','C1','P1','Exento',10,0,'',''),row('3-5','C1','P1','Calificada',10,1,4,4,'Otra escuela')];
+rows.push([...rows[2]]);
+const headerIndex=suggestHeader(rows);assert.equal(headerIndex,1);const mapping=guessMapping(h);const opts={headerIndex,mapping,mode:'detalle',period:'2026-05'};const d=parseEntRows(rows,opts);assert.equal(d.excluded,1);assert.equal(d.duplicates,1);const a=analyzeEnt(d.rows,'detalle');
+assert.equal(a.students,3);assert.equal(a.applications,3);assert.equal(a.notRend,1);assert.equal(a.exempt,1);assert.equal(a.grades,1);assert.equal(a.passed,0);assert.equal(a.different,1);assert.equal(a.breaches,1);assert.equal(a.breachStudents,1);assert.equal(a.measurable,2);assert.equal(a.detail.find(c=>c.criterion==='C2').achievement,0.6);
+assert.throws(()=>parseEntRows([...rows,row('0-0','C1','P1','Calificada',10,10)],opts),/duplicada/);
+assert.throws(()=>parseEntRows([h,row('0-0','C1','P1','Calificada',10,11)],{...opts,headerIndex:0}),/inválido/);
+const general=['RUT','Carrera','Asignatura','Estado rendición','Nota ENT obtenida','Nota ENT ingresada','Sección'];const m=guessMapping(general);const g=[general,['0-0','QA','QA','Rindió','4,0','4,5','99'],['1-9','QA','QA','No rindió','','1','99']];
+assert.throws(()=>parseEntRows(g,{headerIndex:0,mapping:m,mode:'general',period:'2026-05'}),/Escuela/);
+const b=analyzeEnt(parseEntRows(g,{headerIndex:0,mapping:m,mode:'general',period:'2026-05',schoolOnly:true}).rows,'general');assert.equal(b.grades,1);assert.equal(b.passed,1);assert.equal(b.notRend,1);assert.equal(b.exempt,0);assert.equal(b.different,1);assert.equal(b.breaches,0);
+console.log('OK ENT: encabezados, alcance, duplicados, logro ponderado, frontera 60%, evidencias incompletas, rendición/RAP y notas.');
