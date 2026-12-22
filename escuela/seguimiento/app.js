@@ -96,7 +96,7 @@ $('period').onchange=e=>load(e.target.value).catch(fail);$('reload').onclick=e=>
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
 $('tabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;render()}};
 function render(){if(!user)return;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-current',String(x.dataset.tab===tab)));
- if(tab==='connection')return drawConnection($('content'),{admin:admin(),api:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_conexion',{accion,datos},token)});
+ if(tab==='connection')return drawConnection($('content'),{admin:admin(),api:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_conexion',{accion,datos},token),management:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_conexion_gestion',{accion,datos},token),openExisting:async x=>{if(!user.periods?.some(p=>p.period===x.periodo))throw Error('El cierre no está disponible para esta cuenta.');tab='cases';await load(x.periodo);if(!model||!model.tracking[x.rut]||!allCases().some(c=>c.rut===x.rut))throw Error('La ficha de cierre no está disponible.');openCase(x.rut)}});
  if(tab==='team'&&admin())return drawTeam();
  if(tab==='alerts')return drawAlerts();
  if(tab==='staffActivity'&&!canSeeStaffActivity()){tab=admin()?'dashboard':'cases';return render();}
