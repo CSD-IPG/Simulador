@@ -1,3 +1,4 @@
+import {drawConnection} from './connection-ui.js';
 import {summarizeStaff} from './staff-activity.js';
 import {SUPABASE_URL,ANON_KEY} from './config.js';
 import {parseWorkbook,analyze,suggestedAction,gradeLabels,gradeStatus} from './analysis.js';
@@ -95,6 +96,7 @@ $('period').onchange=e=>load(e.target.value).catch(fail);$('reload').onclick=e=>
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
 $('tabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;render()}};
 function render(){if(!user)return;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-current',String(x.dataset.tab===tab)));
+ if(tab==='connection')return drawConnection($('content'),{admin:admin(),api:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_conexion',{accion,datos},token)});
  if(tab==='team'&&admin())return drawTeam();
  if(tab==='alerts')return drawAlerts();
  if(tab==='staffActivity'&&!canSeeStaffActivity()){tab=admin()?'dashboard':'cases';return render();}
