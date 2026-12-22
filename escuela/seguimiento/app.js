@@ -137,7 +137,8 @@ function drawCases(){
  const all=allCases();
  const specific=caseFilters.group==='participacion';
  const closedOnly=caseFilters.group==='cerradas';
- const pool=closedOnly?all.filter(c=>model.tracking[c.rut]?.closed):specific?all.filter(c=>c.absent>0||c.notTaken>0):all.filter(c=>!model.tracking[c.rut]?.closed);
+ const open=all.filter(c=>!model.tracking[c.rut]?.closed);
+ const pool=closedOnly?all.filter(c=>model.tracking[c.rut]?.closed):specific?open.filter(c=>c.absent>0||c.notTaken>0):open;
  const groups=[['todas','Todas las fichas'],['participacion','Contacto por notas 0,0 y 1,0'],['cerradas','Casos cerrados']];
  const groupButtons=groups.map(([key,label])=>'<button type="button" data-group="'+key+'" aria-current="'+(key===(specific?'participacion':closedOnly?'cerradas':'todas'))+'">'+label+'</button>').join('');
  const motives=[['notTaken','No rindió evaluaciones (1,0)'],['absent','Sin participación (0,0)'],['both','Ambas situaciones']];
@@ -241,7 +242,21 @@ function openCase(rut){
  (t.closed?'':'<form id="eventForm"><h3>Registrar intervención</h3><div class="fields"><label>Canal<select name="channel">'+options(['Correo institucional','Llamada','Reunión','Aula virtual','Otro'])+'</select></label><label>Resultado<select name="outcome">'+options(['Intento sin respuesta','Contacto efectivo','Derivado','Cerrado','Cerrado por acción académica alternativa'])+'</select></label></div><label>Gestión realizada y acuerdos<textarea name="note" required maxlength="4000"></textarea></label><label>Recurso del CSD recomendado<input name="csd" maxlength="300"></label><div class="fields"><label>Área de derivación<input name="referral" maxlength="300"></label><label>Próximo seguimiento<input name="next_date" type="date"></label></div><p id="suggestedDate" class="muted"></p><label>Motivo si modifica la fecha sugerida<input name="reason" maxlength="1000"></label><label>Evidencia CSD<select name="evidence">'+options(['No solicitada','Pendiente','Recibida','Revisada','No recibida'],t.evidence||'No solicitada')+'</select></label><p class="muted">Al recomendar un recurso CSD, solicite al estudiante enviar evidencia de realización al responsable por canal institucional en cuatro semanas. Registre su recepción y revisión en una intervención posterior.</p><label class="notice"><input type="checkbox" name="cerrar" value="true" id="closeCase"> Confirmo que las gestiones se encuentran concluidas y solicito cerrar este caso. Si el estudiante retoma el contacto y su ficha sigue vigente, podrá reabrirla.</label><button>Guardar intervención</button></form>');
  if(!dialog.open)dialog.showModal();
  const refresh=async()=>{const p=period;const raw=await api('leer',{periodo:p});if(p!==period||!user)return;model={...model,...raw,analysis:analyze(raw.rows)};render();openCase(rut)};
- $('downloadCase').onclick=e=>busy(e.currentTarget,async()=>{const {generateCaseSheet}=await import('./office.js');const {blob,filename}=await generateCaseSheet({period,caseData:c,tracking:t});const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),45000);status('Ficha individual descargada.')});
+ $('downloadCase').onclick=e=>busy(e.currentTarget,async()=>{
+  const cycle=period,session=token;
+  const raw=await api('leer',{periodo:cycle});
+  const tracking=raw.tracking?.[rut];
+  if(!tracking||period!==cycle||token!==session||!user)throw Error('Actualice la ficha antes de descargarla.');
+  const rows=raw.rows.filter(row=>row.rut===rut);
+  const current=analyze(rows).cases.find(item=>item.rut===rut)||
+   {rut,name:tracking.name,career:tracking.career,subjects:[]};
+  const {generateCaseSheet}=await import('./office.js');
+  const {blob,filename}=await generateCaseSheet({period:cycle,caseData:current,tracking});
+  if(period!==cycle||token!==session||!user)return;
+  const url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),45000);status('Ficha individual descargada.');
+ });
  if(t.closed){
   const form=$('reopenForm');
   if(form)form.onsubmit=e=>{
@@ -263,7 +278,25 @@ function openCase(rut){
   status('Caso cerrado por falta de respuesta.');
  });
  if(admin())$('assign').onsubmit=e=>{e.preventDefault();busy(e.submitter,async()=>{await api('asignar',{periodo:period,rut,email:$('assignee').value,prev:t.assignee});await refresh();status('Asignación guardada.')})};
- const f=$('eventForm');const alternativePrefix='Cierre por acción académica alternativa. ';const suggest=()=>{f.elements.note.maxLength=f.elements.outcome.value==='Cerrado por acción académica alternativa'?4000-alternativePrefix.length:4000;const closed=f.elements.outcome.value.startsWith('Cerrado'),csd=!!f.elements.csd.value.trim();f.elements.referral.required=f.elements.outcome.value==='Derivado';f.elements.cerrar.required=closed;f.elements.next_date.disabled=closed;f.elements.next_date.value=closed?'':followDate(csd);$('suggestedDate').textContent=closed?'Sin próximo seguimiento':'Fecha automática: '+f.elements.next_date.value+(csd?' (4 semanas CSD; solicitar evidencia)':' (5 días hábiles)');if(csd)f.elements.evidence.value='Pendiente';};f.elements.outcome.onchange=suggest;f.elements.csd.onchange=suggest;suggest();
+ const f=$('eventForm');const alternativePrefix='Cierre por acción académica alternativa. ';const suggest=()=>{f.elements.note.maxLength=f.elements.outcome.value==='Cerrado por acción académica alternativa'?4000-alternativePrefix.length:4000;const closed=f.elements.outcome.value.startsWith('Cerrado'),csd=!!f.elements.csd.value.trim();f.elements.referral.required=f.elements.outcome.value==='Derivado';f.elements.cerrar.required=closed;f.elements.next_date.disabled=closed;f.elements.next_date.value=closed?'':followDate(csd);$('suggestedDate').textContent=closed?'Sin próximo seguimiento':'Fecha automática: '+f.elements.next_date.value+(csd?' (4 semanas CSD; solicitar evidencia)':' (5 días hábiles)');if(csd)f.elements.evidence.value='Pendiente';};
+ let previousOutcome=f.elements.outcome.value;
+ f.elements.outcome.onchange=()=>{
+  if(!f.elements.outcome.value.startsWith('Cerrado')){
+   previousOutcome=f.elements.outcome.value;
+   f.elements.cerrar.checked=false;
+  }
+  suggest();
+ };
+ f.elements.cerrar.onchange=()=>{
+  if(f.elements.cerrar.checked&&!f.elements.outcome.value.startsWith('Cerrado')){
+   previousOutcome=f.elements.outcome.value;
+   f.elements.outcome.value='Cerrado';
+  }else if(!f.elements.cerrar.checked&&f.elements.outcome.value.startsWith('Cerrado')){
+   f.elements.outcome.value=previousOutcome;
+  }
+  suggest();
+ };
+ f.elements.csd.onchange=suggest;suggest();
  f.onsubmit=e=>{e.preventDefault();busy(e.submitter,async()=>{const values=Object.fromEntries(new FormData(f));if(values.outcome==='Cerrado por acción académica alternativa'){
    const note=values.note.trim();
    if(!note)throw Error('Describa la acción académica realizada y su resultado.');
