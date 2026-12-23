@@ -4,12 +4,14 @@ on:
     branches:
       - seguimiento-ent-importacion
       - seguimiento-integral-cartera
+      - seguimiento-cierre-estados
       - main
     paths:
       - 'escuela/seguimiento/**'
       - 'qa/seguimiento-ent.mjs'
       - 'qa/seguimiento-integral.mjs'
       - 'supabase/sql/seguimiento_integral*.sql'
+      - 'supabase/sql/seguimiento_cierre_y_observacion*.sql'
       - '.github/workflows/seguimiento-ent.yml'
   pull_request:
     paths:
