@@ -9,6 +9,7 @@ on:
       - 'escuela/seguimiento/**'
       - 'qa/seguimiento-ent.mjs'
       - 'qa/seguimiento-integral.mjs'
+      - 'supabase/sql/seguimiento_integral*.sql'
       - '.github/workflows/seguimiento-ent.yml'
   pull_request:
     paths:
