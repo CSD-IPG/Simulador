@@ -5,6 +5,7 @@ on:
       - seguimiento-ent-importacion
       - seguimiento-integral-cartera
       - seguimiento-cierre-estados
+      - seguimiento-asignacion-automatica
       - main
     paths:
       - 'escuela/seguimiento/**'
@@ -12,6 +13,7 @@ on:
       - 'qa/seguimiento-integral.mjs'
       - 'supabase/sql/seguimiento_integral*.sql'
       - 'supabase/sql/seguimiento_cierre_y_observacion*.sql'
+      - 'supabase/sql/seguimiento_asignacion_automatica*.sql'
       - '.github/workflows/seguimiento-ent.yml'
   pull_request:
     paths:
