@@ -1,3 +1,4 @@
+import {drawStateRegister} from './estado-ui.js';
 import {drawIntegral} from './integral-ui.js';
 import {drawEnt} from './ent-ui.js';
 import {drawConnection} from './connection-ui.js';
@@ -15,13 +16,14 @@ const metric=(n,label,detail)=>'<article class="metric"><small>'+html(label)+'</
 const unique=items=>[...new Set(items.filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'es',{numeric:true}));
 const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 let token=sessionStorage.getItem('seguimiento_token')||sessionStorage.getItem('csd_token')||'',user,model,period='',tab='dashboard',preview,request=0,caseRut='',page=0,subjectPage=0;
+let targetIntegral=null;
 let filters={},caseFilters={},pendingId='',alertItems=[];
 const admin=()=>user?.role==='Dirección';
 const canSeeStaffActivity=()=>admin()&&user.email?.toLowerCase()==='alicia.reyes@ipg.cl';
 let staffActivityView={email:null,filter:'open',page:0};
 const staffName=v=>({'catalina.roman@ipg.cl':'Catalina Román','nicolas.cabrera@ipg.cl':'Nicolás Cabrera','matias.guerrero@ipg.cl':'Matías Guerrero','nayaret.mendez@ipg.cl':'Nayaret Méndez','nidia.olavarria@ipg.cl':'Nidia Olavarría'}[v]||v||'Sin asignar');
 function status(msg='',bad=false){$('alert').textContent=msg;$('alert').className=bad?'error':'';}
-function showLogin(){request++;alertItems=[];user=null;model=null;preview=null;caseRut='';$('content').replaceChildren();$('caseDetail').replaceChildren();$('preview').replaceChildren();for(const d of document.querySelectorAll('dialog[open]'))d.close();$('app').hidden=true;$('login').hidden=false;}
+function showLogin(){targetIntegral=null;request++;alertItems=[];user=null;model=null;preview=null;caseRut='';$('content').replaceChildren();$('caseDetail').replaceChildren();$('preview').replaceChildren();for(const d of document.querySelectorAll('dialog[open]'))d.close();$('app').hidden=true;$('login').hidden=false;}
 async function jsonRequest(path,body,auth=''){
  const headers={'Content-Type':'application/json',apikey:ANON_KEY};if(auth)headers.Authorization='Bearer '+auth;
  let resp;try{resp=await fetch(SUPABASE_URL+path,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store'})}catch{throw Error('No se pudo conectar con el servidor de la Escuela. Revise la conexión y reintente.')}
@@ -98,8 +100,9 @@ $('period').onchange=e=>load(e.target.value).catch(fail);$('reload').onclick=e=>
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
 $('tabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;render()}};
 function render(){if(!user)return;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-current',String(x.dataset.tab===tab)));
- $('period').closest('label').hidden=tab==='cases';
- if(tab==='cases')return drawIntegral($('content'),{admin:admin(),user,api:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_integral',{accion,datos},token),connectionApi:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_conexion_gestion',{accion,datos},token),openLegacy:async x=>{if(!user.periods?.some(p=>p.period===x.periodo))throw Error('El cierre no está disponible para esta cuenta.');await load(x.periodo);if(!model?.tracking[x.clave_rut])throw Error('Ficha histórica no disponible.');openCase(x.clave_rut)},showLegacyList:admin()?()=>{if(!model){status('Seleccione un cierre disponible.',true);return;} $('period').closest('label').hidden=false;drawCases()}:null});
+ $('period').closest('label').hidden=['cases','stateReview'].includes(tab);
+ if(tab==='cases'){const target=targetIntegral;targetIntegral=null;return drawIntegral($('content'),{admin:admin(),user,initialRut:target?.rut,initialCk:target?.ck,estadoApi:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_estado_academico',{accion,datos},token),api:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_integral',{accion,datos},token),connectionApi:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_conexion_gestion',{accion,datos},token),openLegacy:async x=>{if(!user.periods?.some(p=>p.period===x.periodo))throw Error('El cierre no está disponible para esta cuenta.');await load(x.periodo);if(!model?.tracking[x.clave_rut])throw Error('Ficha histórica no disponible.');openCase(x.clave_rut)},showLegacyList:admin()?()=>{if(!model){status('Seleccione un cierre disponible.',true);return;} $('period').closest('label').hidden=false;drawCases()}:null});}
+ if(tab==='stateReview'){if(!admin()){tab='cases';return render();}return drawStateRegister($('content'),{admin:true,api:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_estado_academico',{accion,datos},token),openFicha:(rut,ck)=>{targetIntegral={rut,ck};tab='cases';render();}});}
  if(tab==='connection'&&!admin()){tab='cases';return render();}
  if(tab==='connection')return drawConnection($('content'),{admin:admin(),api:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_conexion',{accion,datos},token),management:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_conexion_gestion',{accion,datos},token),openExisting:async x=>{if(!user.periods?.some(p=>p.period===x.periodo))throw Error('El cierre no está disponible para esta cuenta.');tab='cases';await load(x.periodo);if(!model||!model.tracking[x.rut]||!allCases().some(c=>c.rut===x.rut))throw Error('La ficha de cierre no está disponible.');openCase(x.rut)}});
  if(tab==='ent')return drawEnt($('content'),{admin:admin(),api:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_ent',{accion,datos},token)});
