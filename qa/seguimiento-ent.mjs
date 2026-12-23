@@ -21,6 +21,7 @@ try{
   if(!u.startsWith(url+'/rest/v1/rpc/'))return route.abort();
   const {accion,datos}=route.request().postDataJSON();let result;
   if(u.endsWith('/seguimiento_academico')){if(accion==='inicio')result={role:admin?'Dirección':'Consejero',email:'qa@example.invalid',periods:[]};else if(accion==='alertas')result={items:[]};}
+  else if(u.endsWith('/seguimiento_integral')){if(accion==='listar')result={periodos:{},fuentes:[],vinculos:[],casos:[],historial:[]};}
   else if(u.endsWith('/seguimiento_ent')){
    assert(admin);if(accion==='historial')result=cuts;
    if(accion==='importar'){writes++;imported=datos;cuts=[{id:'cut1',periodo:datos.periodo,corte:datos.corte,tipo:datos.tipo,creado:'2026-12-21',filas:datos.rows.length}];result={id:'cut1'};}

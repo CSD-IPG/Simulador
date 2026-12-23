@@ -21,6 +21,7 @@ try{
   if(!u.startsWith(url+'/rest/v1/rpc/'))return route.abort();
   const action=route.request().postDataJSON();const {accion,datos}=action;let result;
   if(u.endsWith('/seguimiento_academico')){if(accion==='inicio')result={role:admin?'Dirección':'Consejero',email:'qa@example.invalid',periods:[]};else if(accion==='alertas')result={items:[]};}
+  else if(u.endsWith('/seguimiento_integral')){if(accion==='listar')result={periodos:{},fuentes:[],vinculos:[],casos:[],historial:[]};}
   else if(u.endsWith('/seguimiento_conexion')){
    if(accion==='historial')result=cuts;
    if(accion==='importar'){imported=datos;cuts=[{id:'cut1',periodo:datos.periodo,corte:datos.corte,creado:'2026-12-21',inscripciones:datos.rows.length}];result={id:'cut1'};}
@@ -50,6 +51,6 @@ try{
  await page.locator('#connEvent select[name=resultado]').selectOption('Contacto efectivo');await page.locator('#connEvent textarea').fill('Contacto sintético de prueba');await page.getByRole('button',{name:'Guardar gestión'}).click();await page.getByText('Gestión registrada en la ficha de conexión.').waitFor();assert.equal(events.length,1);
  await page.locator('#connSearch').fill('Persona B QA');await page.locator('[data-case]').click();await page.getByText('Contacto sintético de prueba').waitFor();
  // Comprobar perfil de consejería, sin controles de importación.
- admin=false;await page.reload();await page.locator('[data-tab=connection]').click();await page.locator('#connQueueTable').waitFor();assert.equal(await page.locator('#connDashboard').count(),0);assert.equal(await page.locator('#connForm').count(),0);
+ admin=false;await page.reload();await page.getByRole('heading',{name:'Cartera integral de estudiantes'}).waitFor();assert(!await page.locator('[data-tab=connection]').isVisible());assert.equal(await page.locator('#connDashboard').count(),0);assert.equal(await page.locator('#connForm').count(),0);
  assert.deepEqual(errors,[]);console.log('OK: carga XLSX, umbral inclusivo, dashboard, historial, derivación, gestión y vista consejería (RPC simuladas).');
 }finally{if(browser)await browser.close();server.close();}

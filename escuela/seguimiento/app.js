@@ -1,3 +1,4 @@
+import {drawIntegral} from './integral-ui.js';
 import {drawEnt} from './ent-ui.js';
 import {drawConnection} from './connection-ui.js';
 import {summarizeStaff} from './staff-activity.js';
@@ -72,7 +73,7 @@ $('signin').onsubmit=e=>{
 };
 $('logout').onclick=()=>{const previousToken=token;sessionStorage.removeItem('seguimiento_token');sessionStorage.removeItem('csd_token');token='';showLogin();status('Sesión cerrada.');if(previousToken)fetch(SUPABASE_URL+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:ANON_KEY,Authorization:'Bearer '+previousToken}}).catch(()=>{})};
 async function start(preferred=linkedCase?linkedPeriod:period){
- const oldRole=user?.role;user=await api('inicio');if(!oldRole)tab=admin()?'dashboard':'cases';if(!admin())tab='cases';
+ const oldRole=user?.role;user=await api('inicio');if(!oldRole)tab='cases';if(!admin())tab='cases';
  $('login').hidden=true;$('app').hidden=false;$('identity').textContent=user.role+' · '+user.email;document.querySelectorAll('[data-admin]').forEach(n=>n.hidden=!admin());
  $('staffActivityTab').hidden=!canSeeStaffActivity();
  const periods=user.periods||[];$('period').innerHTML=periods.length?options(periods.map(p=>[p.period,periodName(p.period)]),preferred):'<option>Sin cierres disponibles</option>';
@@ -97,13 +98,16 @@ $('period').onchange=e=>load(e.target.value).catch(fail);$('reload').onclick=e=>
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
 $('tabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;render()}};
 function render(){if(!user)return;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-current',String(x.dataset.tab===tab)));
+ $('period').closest('label').hidden=tab==='cases';
+ if(tab==='cases')return drawIntegral($('content'),{admin:admin(),user,api:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_integral',{accion,datos},token),connectionApi:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_conexion_gestion',{accion,datos},token),openLegacy:async x=>{if(!user.periods?.some(p=>p.period===x.periodo))throw Error('El cierre no está disponible para esta cuenta.');await load(x.periodo);if(!model?.tracking[x.clave_rut])throw Error('Ficha histórica no disponible.');openCase(x.clave_rut)},showLegacyList:admin()?()=>{if(!model){status('Seleccione un cierre disponible.',true);return;} $('period').closest('label').hidden=false;drawCases()}:null});
+ if(tab==='connection'&&!admin()){tab='cases';return render();}
  if(tab==='connection')return drawConnection($('content'),{admin:admin(),api:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_conexion',{accion,datos},token),management:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_conexion_gestion',{accion,datos},token),openExisting:async x=>{if(!user.periods?.some(p=>p.period===x.periodo))throw Error('El cierre no está disponible para esta cuenta.');tab='cases';await load(x.periodo);if(!model||!model.tracking[x.rut]||!allCases().some(c=>c.rut===x.rut))throw Error('La ficha de cierre no está disponible.');openCase(x.rut)}});
  if(tab==='ent')return drawEnt($('content'),{admin:admin(),api:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_ent',{accion,datos},token)});
  if(tab==='team'&&admin())return drawTeam();
  if(tab==='alerts')return drawAlerts();
  if(tab==='staffActivity'&&!canSeeStaffActivity()){tab=admin()?'dashboard':'cases';return render();}
  if(!model){$('content').innerHTML='<div class="card empty"><h2>'+(admin()?'Aún no hay un cierre cargado':'Sin fichas asignadas')+'</h2><p>'+(admin()?'Use «Cargar cierre» para validar el consolidado de notas de U+ e iniciar el análisis.':'Las fichas aparecerán cuando la Dirección le asigne estudiantes.')+'</p></div>';return}
- if(tab==='dashboard'&&admin())drawDash();else if(tab==='exports'&&admin())drawExports();else if(tab==='staffActivity')drawStaffActivity();else drawCases();
+ if(tab==='dashboard'&&admin())drawDash();else if(tab==='exports'&&admin())drawExports();else if(tab==='staffActivity')drawStaffActivity();else {tab='cases';render();}
 }
 async function loadAlerts(){const actor=token;const data=await api('alertas');if(actor!==token||!user)return;alertItems=data.items||[];const b=$('alertTab');if(b){const n=alertItems.filter(a=>!a.read).length;b.textContent='🔔 Notificaciones'+(n?' ('+n+')':'');}}
 function drawAlerts(){
@@ -323,7 +327,8 @@ function drawStaffActivity(){
   '<p>Las intervenciones se cuentan por autor. Los casos abiertos se muestran por responsable y supervisor. Una ficha puede aparecer en ambas carteras.</p>'+
   '<p class="muted">Sin intervención identifica una ficha sin gestiones registradas. Derivado pendiente identifica una ficha abierta cuya última gestión fue una derivación.</p>'+
   (summaries.length?table(['Usuario','Perfil','Intervenciones','Fichas intervenidas','Abiertos a cargo','Abiertos en supervisión','Sin intervención','Derivados pendientes','Vencidos','Detalle'],summaries):'<p>Sin gestiones ni usuarios para este ciclo.</p>')+
-  '</section><section id="staffDetail" class="card" hidden></section>';
+  '</section><section id="integralStaff" class="card"><h2>Intervenciones consolidadas</h2><p>Cargando los tres orígenes…</p></section><section id="staffDetail" class="card" hidden></section>';
+ const activityNode=$('integralStaff'),activityPeriod=period;jsonRequest('/rest/v1/rpc/seguimiento_integral',{accion:'actividad',datos:{periodo:activityPeriod}},token).then(rows=>{if(activityNode?.isConnected&&period===activityPeriod)activityNode.innerHTML='<h2>Intervenciones consolidadas · '+html(periodName(activityPeriod))+'</h2>'+table(['Usuario','Notas','Conexión','Integral','Total','Estudiantes únicos'],rows.map(x=>[html(staffName(x.autor)),fmt(x.notas),fmt(x.conexion),fmt(x.integral),fmt(x.total),fmt(x.estudiantes)]));}).catch(e=>{if(activityNode?.isConnected)activityNode.textContent=e.message;});
  content.querySelectorAll('[data-user-index]').forEach(button=>button.onclick=()=>{
   staffActivityView={email:people[Number(button.dataset.userIndex)].email,filter:'open',page:0};
   detail();
