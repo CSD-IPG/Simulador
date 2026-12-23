@@ -1,12 +1,15 @@
-name: Seguimiento ENT - pruebas
+name: Seguimiento académico - pruebas integradas
 on:
   push:
     branches:
       - seguimiento-ent-importacion
+      - seguimiento-integral-cartera
       - main
     paths:
       - 'escuela/seguimiento/**'
       - 'qa/seguimiento-ent.mjs'
+      - 'qa/seguimiento-integral.mjs'
+      - 'supabase/sql/seguimiento_integral*.sql'
       - '.github/workflows/seguimiento-ent.yml'
   pull_request:
     paths:
@@ -22,7 +25,10 @@ jobs:
         with:
           node-version: '22'
       - run: node escuela/seguimiento/ent.test.mjs
+      - run: node escuela/seguimiento/connection.test.mjs
+      - run: node escuela/seguimiento/integral.test.mjs
       - run: npm install --no-save playwright@1.57.0
       - run: npx playwright install --with-deps chromium
       - run: node qa/seguimiento-ent.mjs
       - run: node qa/seguimiento-conexion.mjs
+      - run: node qa/seguimiento-integral.mjs
