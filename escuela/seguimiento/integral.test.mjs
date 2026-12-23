@@ -9,3 +9,6 @@ let closed=consolidate(closedData).find(x=>x.rut==='0-0');assert.equal(closed.st
 const laterData={...closedData,periodos:{...closedData.periodos,conexion:'2026-06'},fuentes:[...closedData.fuentes,f('0-0','a','conexion','2026-06',true)]};
 closed=consolidate(laterData).find(x=>x.rut==='0-0');assert.equal(closed.state,'Nueva alerta tras cierre');assert.equal(filterPeople([closed],{pool:'alerts'}).length,1);
 console.log('OK cierre integral: conserva alertas fuente, separa casos cerrados y observaciones; alerta posterior vuelve a cartera.');
+
+const auto=consolidate({...data,vinculos:[...data.vinculos,{rut:'0-0',ck:'a',carrera:'a',periodo:'2026-05',origen:'automatico',abierto:true,responsable:'qa',supervisor:'jefatura'}]}).find(x=>x.rut==='0-0');assert.equal(auto.state,'Asignación automática');assert.deepEqual(auto.assignees,['qa']);assert.equal(auto.prior.length,0);assert.equal(filterPeople([auto],{pool:'alerts'}).length,1);
+console.log('OK: asignación automática sin ficha de origen ni falsos pendientes históricos.');

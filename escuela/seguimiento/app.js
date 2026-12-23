@@ -1,5 +1,5 @@
 import {drawStateRegister} from './estado-ui.js';
-import {drawIntegral} from './integral-ui.js';
+import {drawIntegral} from './integral-ui.js?v=20261223-asignacion';
 import {drawEnt} from './ent-ui.js';
 import {drawConnection} from './connection-ui.js';
 import {summarizeStaff} from './staff-activity.js';
@@ -233,7 +233,7 @@ function unansweredAttempts(events){
 function openCase(rut){
  const c=allCases().find(v=>v.rut===rut),t=model.tracking[rut];if(!c||!t)return;
  caseRut=rut;pendingId=crypto.randomUUID();const dialog=$('caseDialog');cleanDialog(dialog);
- const assignments=admin()&&!t.closed?'<form id="assign"><label>Responsable asignado<select id="assignee">'+options([['','Sin asignar'],...unique([...(user.members||[]).filter(m=>m.active&&m.role==='Consejería').map(m=>m.email),t.assignee])],t.assignee||'')+'</select></label><button class="secondary">Guardar asignación</button></form>':'';
+ const assignments='<p class="muted">Responsable asignado automáticamente por carrera: '+html(t.assignee||'Sin asignar')+'</p>';
  const attempts=unansweredAttempts(t.events);
  const closeWithoutReply=t.closed?'':'<div class="notice"><p>Intentos sin respuesta: '+fmt(attempts)+
   '. Se requieren al menos tres desde el último contacto efectivo.</p><button type="button" class="secondary" id="closeWithoutReply"'+
@@ -288,7 +288,6 @@ function openCase(rut){
   await refresh();
   status('Caso cerrado por falta de respuesta.');
  });
- if(admin())$('assign').onsubmit=e=>{e.preventDefault();busy(e.submitter,async()=>{await api('asignar',{periodo:period,rut,email:$('assignee').value,prev:t.assignee});await refresh();status('Asignación guardada.')})};
  const f=$('eventForm');const alternativePrefix='Cierre por acción académica alternativa. ';const suggest=()=>{f.elements.note.maxLength=f.elements.outcome.value==='Cerrado por acción académica alternativa'?4000-alternativePrefix.length:4000;const closed=f.elements.outcome.value.startsWith('Cerrado'),csd=!!f.elements.csd.value.trim();f.elements.referral.required=f.elements.outcome.value==='Derivado';f.elements.cerrar.required=closed;f.elements.next_date.disabled=closed;f.elements.next_date.value=closed?'':followDate(csd);$('suggestedDate').textContent=closed?'Sin próximo seguimiento':'Fecha automática: '+f.elements.next_date.value+(csd?' (4 semanas CSD; solicitar evidencia)':' (5 días hábiles)');if(csd)f.elements.evidence.value='Pendiente';};
  let previousOutcome=f.elements.outcome.value;
  f.elements.outcome.onchange=()=>{

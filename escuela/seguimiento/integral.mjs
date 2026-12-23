@@ -1,6 +1,6 @@
 // Una persona por RUT; las carreras y los períodos conservan su propio alcance.
 export const sources=['notas','conexion','ent'];
-export const sourceLabels={notas:'Notas',conexion:'Conexión',ent:'ENT',integral:'Integral'};
+export const sourceLabels={notas:'Notas',conexion:'Conexión',ent:'ENT',integral:'Integral',automatico:'Asignación automática'};
 export const periodName=p=>p?'Ciclo '+Number(p.slice(5))+' · '+p.slice(0,4):'Sin reporte';
 export const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 export const priority=n=>['Sin alerta','Moderada','Alta','Crítica'][n];
@@ -21,12 +21,12 @@ export function consolidate(data){
   const integral=p.links.filter(v=>v.origen==='integral');
   const covers=v=>integral.some(i=>i.ck===v.ck&&i.periodo>=v.periodo);
   const active=p.links.filter(v=>v.abierto&&(v.origen==='integral'||!covers(v)));
-  const prior=active.filter(v=>v.origen!=='integral'&&v.periodo!==data.periodos?.[v.origen]);
+  const prior=active.filter(v=>['notas','conexion'].includes(v.origen)&&v.periodo!==data.periodos?.[v.origen]);
   const actionable=sources.flatMap(s=>status[s].rows).some(f=>f.riesgo===true&&!p.cases.some(c=>c.clave_carrera===f.ck&&c.cerrado&&c.periodo>=f.periodo));
   const observationActive=p.observations.some(o=>!['Resuelto','Descartado'].includes(o.estado));
   const assignees=[...new Set((integral.length?integral:active).map(v=>v.responsable).filter(Boolean))];
   const supervisors=[...new Set((integral.length?integral:active).map(v=>v.supervisor).filter(Boolean))];
-  const state=integral.some(v=>v.abierto)?'Integral abierto':active.length?'Gestión de origen abierta':integral.length&&integral.every(v=>!v.abierto)?(actionable?'Nueva alerta tras cierre':'Integral cerrado'):p.links.length?'Historial cerrado':'Sin asignación';
+  const state=integral.some(v=>v.abierto)?'Integral abierto':active.some(v=>v.origen==='automatico')?'Asignación automática':active.length?'Gestión de origen abierta':integral.length&&integral.every(v=>!v.abierto)?(actionable?'Nueva alerta tras cierre':'Integral cerrado'):p.links.length?'Historial cerrado':'Sin asignación';
   const due=(integral.some(v=>v.abierto)?integral.filter(v=>v.abierto):active).map(v=>v.proximo).filter(Boolean).sort()[0]||null;
   return {...p,careers:[...p.careers.entries()].map(([ck,carrera])=>({ck,carrera})),status,flags,prior,active,assignees,supervisors,state,due,actionable,observationActive,priority:priority(flags.length)};
  }).sort((a,b)=>b.flags.length-a.flags.length||Number(b.active.length>0)-Number(a.active.length>0)||String(a.due||'9999').localeCompare(String(b.due||'9999'))||a.name.localeCompare(b.name,'es'));
