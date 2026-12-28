@@ -6,7 +6,7 @@ export const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'
 export const priority=n=>['Sin alerta','Moderada','Alta','Crítica'][n];
 export function consolidate(data){
  const map=new Map();
- const csdDisponible=Array.isArray(data.csd_accesos),accesos=new Map((csdDisponible?data.csd_accesos:[]).map(x=>[x.rut,x.ultimo_acceso]));
+ const csdDisponible=Array.isArray(data.csd_accesos),accesos=new Map((csdDisponible?data.csd_accesos:[]).map(x=>[x.rut,x]));
  const get=x=>{if(!map.has(x.rut))map.set(x.rut,{rut:x.rut,name:x.nombre||x.rut,namePeriod:'',careers:new Map(),sources:[],links:[],cases:[],observations:[]});const p=map.get(x.rut);if(x.nombre&&x.nombre!==x.rut&&(!p.name||p.name===p.rut||x.periodo>=p.namePeriod)){p.name=x.nombre;p.namePeriod=x.periodo||'';}const key=x.ck||x.clave_carrera;if(key)p.careers.set(key,x.carrera);return p;};
  for(const x of data.fuentes||[])get(x).sources.push(x);
  for(const x of data.vinculos||[])get(x).links.push(x);
@@ -29,7 +29,7 @@ export function consolidate(data){
   const supervisors=[...new Set((integral.length?integral:active).map(v=>v.supervisor).filter(Boolean))];
   const state=integral.some(v=>v.abierto)?'Integral abierto':active.some(v=>v.origen==='automatico')?'Asignación automática':active.length?'Gestión de origen abierta':integral.length&&integral.every(v=>!v.abierto)?(actionable?'Nueva alerta tras cierre':'Integral cerrado'):p.links.length?'Historial cerrado':'Sin asignación';
   const due=(integral.some(v=>v.abierto)?integral.filter(v=>v.abierto):active).map(v=>v.proximo).filter(Boolean).sort()[0]||null;
-  const ultimoAccesoCsd=accesos.get(p.rut)||null,estadoCsd=ultimoAccesoCsd?'si':csdDisponible?'sin_registro':'desconocido';
+  const evidenciaCsd=accesos.get(p.rut),ultimoAccesoCsd=evidenciaCsd?.ultimo_acceso||null,estadoCsd=ultimoAccesoCsd?(evidenciaCsd.metodo==='correo_probable'?'correo_probable':'si'):csdDisponible?'sin_registro':'desconocido';
   return {...p,ultimoAccesoCsd,estadoCsd,careers:[...p.careers.entries()].map(([ck,carrera])=>({ck,carrera})),status,flags,prior,active,assignees,supervisors,state,due,actionable,observationActive,priority:priority(flags.length)};
  }).sort((a,b)=>b.flags.length-a.flags.length||Number(b.active.length>0)-Number(a.active.length>0)||String(a.due||'9999').localeCompare(String(b.due||'9999'))||a.name.localeCompare(b.name,'es'));
 }

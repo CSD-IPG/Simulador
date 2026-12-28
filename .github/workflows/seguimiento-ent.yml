@@ -7,6 +7,7 @@ on:
       - seguimiento-cierre-estados
       - seguimiento-asignacion-automatica
       - seguimiento-acceso-csd
+      - seguimiento-csd-correo
       - main
     paths:
       - 'escuela/seguimiento/**'
@@ -16,6 +17,7 @@ on:
       - 'supabase/sql/seguimiento_cierre_y_observacion*.sql'
       - 'supabase/sql/seguimiento_asignacion_automatica*.sql'
       - 'supabase/sql/seguimiento_acceso_csd*.sql'
+      - 'supabase/sql/seguimiento_csd_correo*.sql'
       - '.github/workflows/seguimiento-ent.yml'
   pull_request:
     paths:
