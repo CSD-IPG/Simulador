@@ -1,5 +1,5 @@
 import {drawStateRegister} from './estado-ui.js';
-import {drawIntegral} from './integral-ui.js?v=20261223-asignacion';
+import {drawIntegral} from './integral-ui.js?v=20261228-csd-acceso';
 import {drawEnt} from './ent-ui.js';
 import {drawConnection} from './connection-ui.js';
 import {summarizeStaff} from './staff-activity.js';

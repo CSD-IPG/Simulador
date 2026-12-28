@@ -12,3 +12,6 @@ console.log('OK cierre integral: conserva alertas fuente, separa casos cerrados 
 
 const auto=consolidate({...data,vinculos:[...data.vinculos,{rut:'0-0',ck:'a',carrera:'a',periodo:'2026-05',origen:'automatico',abierto:true,responsable:'qa',supervisor:'jefatura'}]}).find(x=>x.rut==='0-0');assert.equal(auto.state,'Asignación automática');assert.deepEqual(auto.assignees,['qa']);assert.equal(auto.prior.length,0);assert.equal(filterPeople([auto],{pool:'alerts'}).length,1);
 console.log('OK: asignación automática sin ficha de origen ni falsos pendientes históricos.');
+
+const accessData={...data,csd_accesos:[{rut:'0-0',ultimo_acceso:'2026-12-21T12:00:00Z'},{rut:'99999999-9',ultimo_acceso:'2026-12-28T12:00:00Z'}]};
+const accessPeople=consolidate(accessData);assert.equal(accessPeople.length,p.length);assert.equal(accessPeople.find(x=>x.rut==='0-0').estadoCsd,'si');assert.equal(accessPeople.find(x=>x.rut==='1-9').estadoCsd,'sin_registro');assert.equal(filterPeople(accessPeople,{pool:'all',csd:'si'}).length,1);assert.equal(filterPeople(accessPeople,{pool:'all',csd:'sin_registro'}).length,1);assert.equal(consolidate(data)[0].estadoCsd,'desconocido');assert.deepEqual(accessPeople.map(x=>x.priority),p.map(x=>x.priority));console.log('OK acceso CSD, sin duplicar ni alterar prioridad.');
