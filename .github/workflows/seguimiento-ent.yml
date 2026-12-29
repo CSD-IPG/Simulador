@@ -8,16 +8,19 @@ on:
       - seguimiento-asignacion-automatica
       - seguimiento-acceso-csd
       - seguimiento-csd-correo
+      - seguimiento-nimbi
       - main
     paths:
       - 'escuela/seguimiento/**'
       - 'qa/seguimiento-ent.mjs'
       - 'qa/seguimiento-integral.mjs'
+      - 'qa/seguimiento-nimbi.mjs'
       - 'supabase/sql/seguimiento_integral*.sql'
       - 'supabase/sql/seguimiento_cierre_y_observacion*.sql'
       - 'supabase/sql/seguimiento_asignacion_automatica*.sql'
       - 'supabase/sql/seguimiento_acceso_csd*.sql'
       - 'supabase/sql/seguimiento_csd_correo*.sql'
+      - 'supabase/sql/seguimiento_nimbi*.sql'
       - '.github/workflows/seguimiento-ent.yml'
   pull_request:
     paths:
@@ -35,8 +38,10 @@ jobs:
       - run: node escuela/seguimiento/ent.test.mjs
       - run: node escuela/seguimiento/connection.test.mjs
       - run: node escuela/seguimiento/integral.test.mjs
+      - run: node escuela/seguimiento/nimbi.test.mjs
       - run: npm install --no-save playwright@1.57.0
       - run: npx playwright install --with-deps chromium
       - run: node qa/seguimiento-ent.mjs
       - run: node qa/seguimiento-conexion.mjs
       - run: node qa/seguimiento-integral.mjs
+      - run: node qa/seguimiento-nimbi.mjs
