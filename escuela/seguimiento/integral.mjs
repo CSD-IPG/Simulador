@@ -31,7 +31,7 @@ export function consolidate(data){
   const state=integral.some(v=>v.abierto)?'Integral abierto':active.some(v=>v.origen==='automatico')?'Asignación automática':active.length?'Gestión de origen abierta':integral.length&&integral.every(v=>!v.abierto)?(actionable?'Nueva alerta tras cierre':'Integral cerrado'):p.links.length?'Historial cerrado':'Sin asignación';
   const due=(integral.some(v=>v.abierto)?integral.filter(v=>v.abierto):active).map(v=>v.proximo).filter(Boolean).sort()[0]||null;
   const evidenciaCsd=accesos.get(p.rut),ultimoAccesoCsd=evidenciaCsd?.ultimo_acceso||null,estadoCsd=ultimoAccesoCsd?(evidenciaCsd.metodo==='correo_probable'?'correo_probable':'si'):csdDisponible?'sin_registro':'desconocido';
-  const nimbi=(p.nimbi||[]).sort((a,b)=>String(b.ultima).localeCompare(String(a.ultima))||String(a.ck).localeCompare(String(b.ck))),nimbiLatest=nimbi[0]||null,nimbiReview=nimbi.some(x=>x.revisar);
+  const nimbi=(p.nimbi||[]).sort((a,b)=>String(b.ultima).localeCompare(String(a.ultima))||String(a.ck).localeCompare(String(b.ck))),nimbiLatest=nimbi[0]||null,nimbiReview=nimbi.some(x=>x.revisar&&(active.some(v=>v.ck===x.ck)||actionable));
   return {...p,nimbi,nimbiLatest,nimbiReview,ultimoAccesoCsd,estadoCsd,careers:[...p.careers.entries()].map(([ck,carrera])=>({ck,carrera})),status,flags,prior,active,assignees,supervisors,state,due,actionable,observationActive,priority:priority(flags.length)};
  }).sort((a,b)=>b.flags.length-a.flags.length||Number(b.active.length>0)-Number(a.active.length>0)||String(a.due||'9999').localeCompare(String(b.due||'9999'))||a.name.localeCompare(b.name,'es'));
 }
