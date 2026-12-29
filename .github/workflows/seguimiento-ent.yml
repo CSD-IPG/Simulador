@@ -9,6 +9,7 @@ on:
       - seguimiento-acceso-csd
       - seguimiento-csd-correo
       - seguimiento-nimbi
+      - seguimiento-nimbi-permisos
       - main
     paths:
       - 'escuela/seguimiento/**'

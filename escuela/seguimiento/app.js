@@ -1,6 +1,6 @@
 import {drawNimbi} from './nimbi-ui.js';
 import {drawStateRegister} from './estado-ui.js';
-import {drawIntegral} from './integral-ui.js?v=20261229-nimbi';
+import {drawIntegral} from './integral-ui.js?v=20261229-nimbi-permisos';
 import {drawEnt} from './ent-ui.js';
 import {drawConnection} from './connection-ui.js';
 import {summarizeStaff} from './staff-activity.js';
@@ -385,13 +385,13 @@ function drawTeam(){
  if(!admin())return;
  const members=user.members||[];
  const rows=members.map((m,i)=>{
-  const permission=m.active?'Habilitado':'Suspendido';
+  const permission=m.role==='Consejería'?'Sin acceso (histórico)':m.active?'Habilitado':'Suspendido';
   const linked=m.linked?'Cuenta vinculada':m.expires&&Date.parse(m.expires)>Date.now()?'Enlace vigente':'Pendiente de activación';
-  const permit='<button class="secondary" data-member="'+i+'">'+(m.active?'Suspender acceso':'Habilitar acceso')+'</button>';
-  const invite=m.active&&!m.linked?'<button data-invite="'+i+'">'+(linked==='Enlace vigente'?'Renovar enlace':'Generar enlace de activación')+'</button>':'';
+  const permit=m.role==='Consejería'?'':'<button class="secondary" data-member="'+i+'">'+(m.active?'Suspender acceso':'Habilitar acceso')+'</button>';
+  const invite=m.role==='Jefatura'&&m.active&&!m.linked?'<button data-invite="'+i+'">'+(linked==='Enlace vigente'?'Renovar enlace':'Generar enlace de activación')+'</button>':'';
   return [html(m.email),html(m.role),permission,linked,'<div class="actions">'+invite+permit+'</div>'];
  });
- $('content').innerHTML='<section class="card"><h2>Equipo de seguimiento</h2><p>Los integrantes con cuenta vinculada ingresan con su clave personal. Para quienes están pendientes, genere un enlace y compártalo por un canal individual. Puede asignar fichas antes de la activación.</p><form id="memberForm"><div class="fields"><label>Correo institucional<input name="email" type="email" required></label><label>Perfil<select name="role">'+options(['Jefatura','Consejería'])+'</select></label></div><button>Habilitar integrante</button></form></section><section class="card"><h2>Integrantes</h2>'+(members.length?table(['Correo','Perfil','Acceso','Cuenta','Acciones'],rows):'<p>Aún no hay integrantes habilitados.</p>')+'</section>';
+ $('content').innerHTML='<section class="card"><h2>Equipo de seguimiento</h2><p>Solo Dirección y Jefaturas acceden al seguimiento. Los perfiles de Consejería se conservan para la trazabilidad histórica; sus intervenciones se incorporan mediante NIMBI. Genere enlaces únicamente para jefaturas pendientes.</p><form id="memberForm"><div class="fields"><label>Correo institucional<input name="email" type="email" required></label><label>Perfil<select name="role">'+options(['Jefatura'])+'</select></label></div><button>Habilitar integrante</button></form></section><section class="card"><h2>Integrantes</h2>'+(members.length?table(['Correo','Perfil','Acceso','Cuenta','Acciones'],rows):'<p>Aún no hay integrantes habilitados.</p>')+'</section>';
  async function save(values){await api('equipo',values);user=await api('inicio');if(!admin())return;drawTeam();status('Acceso de equipo actualizado.')}
  const setup=document.createElement('button');
  setup.className='secondary';setup.textContent='Generar clave de sincronización IPG';
