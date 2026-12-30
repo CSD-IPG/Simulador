@@ -98,12 +98,18 @@ export function createMap(canvas){
     block(c,x-.11,y-.08,.24,.17,1,["#0b1b22","#0b1b22","#0b1b22"]);
     block(c,x-.12,y-.085,.19,.17,12,[color,i===0?"#248d81":"#bd7841",i===0?"#47b6a6":"#f0a65d"],3);
     block(c,x+.07,y-.085,.08,.17,9,["#d1f1ef","#678a91","#94b8ba"],3);
+    const [px,py]=iso(position,22);
+    const callsign=i===0?"FR-01":"CS-02";
+    c.fillStyle="#071a29f2";c.fillRect(px-25,py-14,50,19);
+    c.font="bold 13px ui-monospace,monospace";c.textAlign="center";
+    c.fillStyle=color;c.fillText(callsign,px,py);
   }
-  return function draw(mission,plans,run,progress=0){
+  return function draw(mission,plans,run,progress=0,focusedUnit=null){
     c.drawImage(layer,0,0,w,h);
     const colors=fleet.map(v=>v.color);
     const closed=run?.closed||[];
     for(let i=0;i<plans.length;i++){
+      if(focusedUnit!==null&&focusedUnit!==i)continue;
       const v=run?.vehicles[i];
       const line=points=>road(c,points.map(coords),colors[i],i===0?4.8:3.4,i===0?[]:[6,6]);
       if(v?.leg)line(v.leg.points);
@@ -121,6 +127,7 @@ export function createMap(canvas){
       marker(node,nodes[node][2],run?.done.some(d=>d.id===id)?"#8dffb3":"#f1ca8b");
     }
     run?.vehicles.forEach((v,i)=>{
+      if(focusedUnit!==null&&focusedUnit!==i)return;
       if(v.finished)return;
       const leg=v.leg;
       if(!leg||leg.points.length<2){truck(coords(v.node),i);return;}
