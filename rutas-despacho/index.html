@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rutas y Despacho · CSD IPG</title>
+<style>
+:root{color-scheme:dark;--bg:#08141e;--panel:#102433;--line:#2d4756;--text:#f0f7f9;--muted:#b7cbd2;--mint:#6ce8ca;--gold:#ffc287}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 60% 0,#143446,#08141e 65%);color:var(--text);font:16px/1.45 system-ui,sans-serif}main{max-width:1510px;margin:auto;padding:20px clamp(12px,3vw,42px) 40px}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,4.4vw,4rem);line-height:1;letter-spacing:-.055em}h2{font-size:1.12rem}h3{font-size:1rem}a{color:var(--mint)}button,select{font:inherit;color:inherit;background:#193749;border:1px solid #466577;border-radius:8px;padding:7px 10px;cursor:pointer}button:hover:not(:disabled),select:hover{background:#255168}button:disabled{opacity:.42;cursor:default}:focus-visible{outline:3px solid #ffd294;outline-offset:3px}.primary{background:var(--mint);color:#062723;border-color:var(--mint);font-weight:800}.primary:hover:not(:disabled){background:#b3ffe8}.top,.intro,.controls,.metrics,.modes,.fleet-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.top{justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:.9rem}.brand{color:var(--mint);font-weight:800;letter-spacing:.1em}.intro{justify-content:space-between;margin:21px 0 17px;align-items:flex-end}.intro p{color:var(--muted);margin-top:8px}.controls label{font-size:.88rem;color:var(--muted)}.controls select{display:block;margin-top:4px}[hidden]{display:none!important}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(325px,385px);gap:14px;align-items:start}.panel,.stage{border:1px solid var(--line);background:var(--panel);border-radius:14px;overflow:hidden}.metrics{padding:12px 15px;justify-content:space-between;background:#142d3e}.metrics span,.eyebrow,.sub{color:var(--muted);font-size:.87rem}.metrics strong{display:block;font:800 1.15rem ui-monospace,monospace;margin-top:3px;color:#fff}.metrics strong.time{color:var(--gold)}.map{position:relative;isolation:isolate;background:#0b2432}.map canvas{width:100%;height:auto;display:block}.map-caption{position:absolute;top:12px;left:14px;color:#d9f9f4;background:#081d2ce8;padding:5px 9px;border:1px solid #44767d;border-radius:7px;font:700 .76rem ui-monospace,monospace}.brief{padding:13px 15px;background:#142d3e}.brief p{margin-top:4px;color:#d2e4ea}.control-strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:13px 15px;border-top:1px solid var(--line)}.control-strip p{color:var(--muted);flex-basis:100%;min-height:1.45em}.control-strip p.error{color:#ffb7a5}
+.dispatch{padding:13px}.dispatch>h2,.dispatch>p{margin-bottom:8px}.job{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #2d4655}.job select{max-width:138px;font-size:.8rem}.job small,.route-row small{display:block;color:var(--muted);font-size:.78rem}.job small.cold{color:#9deaff}.vehicle{padding:10px;margin-top:10px;border:1px solid var(--line);border-left:3px solid var(--vehicle);border-radius:8px;background:#0c1c29}.fleet-head{justify-content:space-between;align-items:baseline}.fleet-head span{font:700 .8rem ui-monospace,monospace;color:var(--vehicle)}.route-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px;align-items:center;margin-top:5px}.route-row button{padding:2px 7px}.risk{color:#ffbb9e!important}.turn-footer{margin:12px 0 2px;color:var(--muted);font-size:.88rem}
+.incident,.results{margin-top:12px;padding:15px;border-radius:12px;background:#203347;border:1px solid #537285}.incident{border-color:#ae7452}.incident p,.results p{margin:5px 0 10px}.incident h2{color:var(--gold)}.result-grid{display:flex;gap:12px 27px;flex-wrap:wrap;margin:10px 0}.result-grid strong{display:block;color:#a8fce8;font-size:1.3rem}.history{margin:8px 0;padding-left:20px;color:#d8e9ef}.legend{padding:8px 14px;display:flex;gap:14px;flex-wrap:wrap;color:#c4d8e0;font-size:.82rem}.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--key)}.hint{margin-top:10px;color:var(--mint);font-size:.85rem}
+@media(max-width:940px){.layout{grid-template-columns:1fr}.dispatch{max-width:none}.map-caption{top:6px;left:7px}.intro{align-items:flex-start}}@media(max-width:450px){.metrics strong{font-size:.95rem}.metrics span{font-size:.76rem}.metrics{gap:8px}.top{font-size:.8rem}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top"><span class="brand">CSD IPG · LOGÍSTICA</span><a href="../">Volver al Centro de Simulación Digital</a></header>
+  <section class="intro">
+    <div><h1>Rutas y Despacho</h1><p>Planifica un turno de distribución terrestre y toma el control del despacho.</p></div>
+    <div class="controls">
+      <label>Misión<select id="mission"></select></label>
+      <label>Modo<select id="mode"><option value="guide">Guiado</option><option value="challenge">Desafío</option></select></label>
+    </div>
+  </section>
+  <div class="layout">
+    <div>
+      <section class="stage" aria-label="Centro de control de distribución">
+        <div class="metrics">
+          <div><span>Hora simulada</span><strong class="time" id="clock">08:00</strong></div>
+          <div><span>Entregas</span><strong id="delivered">0 / 5</strong></div>
+          <div><span>Cierre del turno</span><strong id="closing"></strong></div>
+        </div>
+        <div class="map"><canvas id="map" width="1080" height="660" role="img" aria-label="Mapa isométrico de la red de reparto. Las paradas y horarios están disponibles en el panel de despacho."></canvas><div class="map-caption">RED DE DISTRIBUCIÓN</div></div>
+        <div class="legend"><span style="--key:#52ebca">Furgón refrigerado</span><span style="--key:#ffbb67">Camión seco</span><span style="--key:#ff8f8c">Cierre vial</span></div>
+        <div class="brief"><h2 id="brief-title"></h2><p id="brief"></p></div>
+        <div class="control-strip">
+          <button type="button" class="primary" id="dispatch">Despachar flota</button>
+          <button type="button" id="pause" hidden>Pausar</button>
+          <button type="button" id="step" hidden>Avanzar 1 min</button>
+          <button type="button" id="reset">Reiniciar misión</button>
+          <p role="status" id="status">Asigna los pedidos y ajusta el orden de las entregas.</p>
+        </div>
+      </section>
+      <section class="incident" id="incident" aria-labelledby="incident-title" hidden>
+        <h2 id="incident-title">Cierre de vía durante el reparto</h2><p id="incident-text"></p>
+        <button type="button" class="primary" id="resume">Confirmar rutas y continuar</button>
+      </section>
+      <section class="results" id="results" aria-labelledby="result-title" hidden></section>
+    </div>
+    <section class="panel dispatch" aria-label="Plan de despacho">
+      <h2>Pedidos del turno</h2><p class="sub">Ventanas de entrega y unidades de carga por destino.</p>
+      <div id="jobs"></div>
+      <p id="hint" class="hint"></p>
+      <div id="fleet"></div>
+      <p class="turn-footer">Cada entrega requiere tres minutos de descarga. Los vehículos esperan si llegan antes de la apertura.</p>
+    </section>
+  </div>
+</main>
+<script type="module" src="./game.mjs"></script>
+</body>
+</html>
