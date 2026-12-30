@@ -122,6 +122,22 @@
       "featured": false
     },
     {
+      "name": "Rutas y Despacho",
+      "url": "rutas-despacho/",
+      "description": "Simulador de logística terrestre. Asigna pedidos a la flota, planifica ventanas de entrega y reordena las rutas ante un cierre vial.",
+      "icon": "🚚",
+      "id": "rutas-despacho",
+      "type": "simulador",
+      "areas": [
+        "Logística y Comercio Exterior"
+      ],
+      "careers": [
+        "TNS en Gestión Logística",
+        "Ingeniería en Gestión Logística Profesional"
+      ],
+      "featured": true
+    },
+    {
       "name": "IPG FIN-SIM",
       "url": "finanzas/",
       "description": "Aplicación de decisiones financieras, indicadores y análisis de resultados empresariales.",
