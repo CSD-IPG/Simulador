@@ -20,9 +20,9 @@ const bytes=await zip.generateAsync({type:'nodebuffer'});
 let browser;
 try{
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
- const page=await browser.newPage();let imported=false,previews=0,saves=0,prepared=0,errors=[],viewingRole='Dirección',supervisionActive=true;
+ const page=await browser.newPage();let imported=false,previews=0,saves=0,prepared=0,errors=[],viewingRole='Dirección',supervisionActive=true,supervisedCase=null,supervisionEvents=[];
  const base={rut:'0-0',ck:'carreraqa',carrera:'Carrera QA',nombre:'Persona QA',periodo:'2026-05',corte:'2026-12-21',fuente:'conexion',riesgo:true,total:1,alertas:1,extra:{nunca:0,dias:7},detalle:[]};
- const link={...base,origen:'automatico',abierto:true,responsable:null,supervisor:'qa@example.invalid',clave_rut:'0-0'};
+ const link={...base,origen:'automatico',abierto:true,responsable:null,supervisor:'other-jc@example.invalid',clave_rut:'0-0'};
  const source={periodos:{conexion:'2026-05'},fuentes:[base],vinculos:[link],casos:[],csd_accesos:[],observaciones:[]};
  page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>sessionStorage.setItem('seguimiento_token','synthetic-session'));
  await page.route('**/*',async route=>{const u=route.request().url();if(u===url+'/config.js')return route.fulfill({contentType:'text/javascript',body:'export const SUPABASE_URL='+JSON.stringify(url)+'; export const ANON_KEY="synthetic";'});if(u.startsWith(url)&&!u.includes('/rest/v1/rpc/'))return route.continue();if(!u.startsWith(url+'/rest/v1/rpc/'))return route.abort();
@@ -34,7 +34,17 @@ try{
  if(accion==='previsualizar'||accion==='importar'){assert.equal(datos.rows.length,1);assert.equal(datos.rows[0].id_gestion,'11');assert(!JSON.stringify(datos.rows).includes('privado@example.invalid'));assert(!JSON.stringify(datos.rows).includes('999999999'));if(accion==='previsualizar')previews++;else{assert.equal(datos.confirmado,true);saves++;imported=true;}result={filas:1,nuevas:1,repetidas:0,revisiones:0,excluidas:0,antiguas:0};}
  }
  if(u.endsWith('/seguimiento_contacto_inicial')){if(accion==='preparar'){assert.equal(datos.confirmado,true);prepared++;}result={estudiantes_elegibles:prepared?0:1,motivos_elegibles:prepared?0:1,notas:0,conexion:prepared?0:1,ent:0,sin_correo_verificado:prepared?1:0,enviados:0,preparados_ahora:prepared?1:0,transportador_habilitado:false};}
- if(u.endsWith('/seguimiento_integral'))result={...source,nimbi:imported?[{rut:'0-0',ck:'carreraqa',estado:'Cerrado',ultima:'2026-12-21',cantidad:1,revisar:true}]:[],historial:accion==='ficha'&&imported?[{rut:'0-0',ck:'carreraqa',origen:'nimbi',periodo:'2026-05',id:'test-nimbi',autor:'Gestor QA',fecha:'2026-12-20T03:00:00Z',canal:'Email',resultado:'Cerrado',nota:'Gestión NIMBI sintética'}]:[]};
+ if(u.endsWith('/seguimiento_integral')){
+  if(['registrar','cerrar','reabrir'].includes(accion)){
+   assert.equal(viewingRole,'Supervisión');assert.equal(datos.rut,'0-0');assert.equal(datos.ck,'carreraqa');assert(datos.causas.includes('conexion'));
+   if(accion==='cerrar'){assert.equal(datos.confirmado,true);assert.equal(datos.motivo_cierre,'Gestión concluida');}
+   const estado=accion==='cerrar'?'Cerrado':accion==='reabrir'?'Reabierto':'Seguimiento';
+   supervisedCase={rut:'0-0',clave_carrera:'carreraqa',responsable:null,supervisor:'other-jc@example.invalid',periodo:'2026-05',cerrado:accion==='cerrar',evidencia:'No solicitada'};
+   supervisionEvents.push({rut:'0-0',ck:'carreraqa',origen:'integral',periodo:'2026-05',id:datos.id,autor:'qa@example.invalid',fecha:'2026-12-30T03:00:00Z',canal:datos.canal,resultado:estado,nota:datos.nota,causas:datos.causas});result={id:datos.id};
+  }else{
+   result={...source,casos:supervisedCase?[supervisedCase]:[],nimbi:imported?[{rut:'0-0',ck:'carreraqa',estado:'Cerrado',ultima:'2026-12-21',cantidad:1,revisar:true}]:[],historial:accion==='ficha'&&imported?[{rut:'0-0',ck:'carreraqa',origen:'nimbi',periodo:'2026-05',id:'test-nimbi',autor:'Gestor QA',fecha:'2026-12-20T03:00:00Z',canal:'Email',resultado:'Cerrado',nota:'Gestión NIMBI sintética'},...supervisionEvents]:[]};
+  }
+ }
  if(u.endsWith('/seguimiento_estado_academico'))result={observacion:null,historial:[]};
  if(result===undefined){errors.push('RPC inesperada '+accion);return route.fulfill({status:500,body:'{}'});}return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(result)});});
  await page.goto(url+'/');await page.getByRole('heading',{name:'Cartera integral de estudiantes'}).waitFor();
@@ -46,10 +56,13 @@ try{
  await page.getByRole('button',{name:'Equipo',exact:true}).click();await page.getByRole('heading',{name:'Equipo de seguimiento'}).waitFor();
  assert.match(await page.locator('#content').innerText(),/Supervisión/);await page.getByRole('button',{name:'Suspender acceso'}).click();await page.getByRole('button',{name:'Habilitar acceso'}).waitFor();assert.equal(supervisionActive,false);
  await page.getByRole('button',{name:'Habilitar acceso'}).click();await page.getByRole('button',{name:'Suspender acceso'}).waitFor();assert.equal(supervisionActive,true);
- viewingRole='Supervisión';await page.reload();await page.getByRole('heading',{name:'Cartera integral de estudiantes'}).waitFor();assert.match(await page.locator('#identity').innerText(),/Todas las carreras \(consulta\)/);
+ viewingRole='Supervisión';await page.reload();await page.getByRole('heading',{name:'Cartera integral de estudiantes'}).waitFor();assert.match(await page.locator('#identity').innerText(),/Todas las carreras \(gestión\)/);
  assert.equal(await page.getByRole('button',{name:'Carga NIMBI'}).count(),0);assert.equal(await page.getByRole('button',{name:'Equipo',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Preparar correo inicial'}).count(),0);
  await page.locator('[data-person]').click();await page.getByRole('heading',{name:'Bitácora consolidada'}).waitFor();
- assert.match(await page.locator('#int-events').innerText(),/Gestión NIMBI sintética/);assert.equal(await page.locator('#int-event,#int-close-case,#int-observe,#int-print,#int-reopen-case').count(),0);
+ assert.match(await page.locator('#int-events').innerText(),/Gestión NIMBI sintética/);assert.equal(await page.locator('#int-observe,#int-print,#int-reopen-case').count(),0);assert.equal(await page.locator('#int-event,#int-close-case').count(),2);
+ await page.locator('#int-event textarea[name=nota]').fill('Seguimiento transversal de prueba');await page.getByRole('button',{name:'Guardar intervención única'}).click();await page.getByText('Intervención registrada una sola vez.').waitFor();assert.equal(supervisionEvents.length,1);
+ await page.locator('#int-close-case').click();await page.locator('#int-close-form textarea[name=nota]').fill('Cierre transversal de prueba');await page.locator('#int-close-form input[name=confirmado]').check();await page.getByRole('button',{name:'Confirmar cierre del caso'}).click();await page.getByText('Caso cerrado correctamente. El registro especial, si existe, continúa disponible.').waitFor();assert.equal(supervisedCase.cerrado,true);
+ await page.locator('#int-reopen-case').click();await page.locator('#int-event textarea[name=nota]').fill('Reapertura transversal de prueba');await page.getByRole('button',{name:'Reabrir gestión integral'}).click();await page.getByText('Intervención registrada una sola vez.').waitFor();assert.equal(supervisedCase.cerrado,false);assert.equal(supervisionEvents.length,3);
  assert.equal(errors.length,0,errors.join('\n'));
- console.log('NIMBI y supervisión: carga, tablero, bitácora, suspensión, reactivación y consulta sin controles de edición comprobadas.');
+ console.log('NIMBI y supervisión: carga, tablero, bitácora, suspensión, reactivación y gestión, cierre y reapertura transversal sin controles administrativos comprobadas.');
 }finally{await browser?.close();server.close();}
