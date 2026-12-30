@@ -12,20 +12,34 @@
 .incident,.results{margin-top:12px;padding:15px;border-radius:12px;background:#203347;border:1px solid #537285}.incident{border-color:#ae7452}.incident p,.results p{margin:5px 0 10px}.incident h2{color:var(--gold)}.result-grid{display:flex;gap:12px 27px;flex-wrap:wrap;margin:10px 0}.result-grid strong{display:block;color:#a8fce8;font-size:1.3rem}.history{margin:8px 0;padding-left:20px;color:#d8e9ef}.legend{padding:8px 14px;display:flex;gap:14px;flex-wrap:wrap;color:#c4d8e0;font-size:.82rem}.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--key)}.hint{margin-top:10px;color:var(--mint);font-size:.85rem}
 @media(max-width:940px){.layout{grid-template-columns:1fr}.dispatch{max-width:none}.map-caption{top:6px;left:7px}.intro{align-items:flex-start}}@media(max-width:450px){.metrics strong{font-size:.95rem}.metrics span{font-size:.76rem}.metrics{gap:8px}.top{font-size:.8rem}}
 </style>
+<link rel="stylesheet" href="./console.css?v=1">
 </head>
 <body>
 <main>
   <header class="top"><span class="brand">CSD IPG · LOGÍSTICA</span><a href="../">Volver al Centro de Simulación Digital</a></header>
   <section class="intro">
-    <div><h1>Rutas y Despacho</h1><p>Planifica un turno de distribución terrestre y toma el control del despacho.</p></div>
+    <div><h1>Rutas y Despacho</h1><p>Centro de control de distribución terrestre</p></div>
     <div class="controls">
       <label>Misión<select id="mission"></select></label>
       <label>Modo<select id="mode"><option value="guide">Guiado</option><option value="challenge">Desafío</option></select></label>
     </div>
   </section>
+  <section class="command-deck" aria-labelledby="deck-title">
+    <div class="deck-head"><h2 id="deck-title">Consola de despacho</h2><span id="phase-lamp" class="phase-lamp" data-phase="plan">Planificación</span></div>
+    <div class="command-keys">
+      <button type="button" id="validate"><kbd>1</kbd><strong>Verificar plan</strong><small>Carga y ventanas</small></button>
+      <button type="button" class="primary" id="dispatch"><kbd>2</kbd><strong>Autorizar salida</strong><small>Enviar la flota</small></button>
+      <button type="button" id="pause"><kbd>3</kbd><strong id="pause-label">Pausar reloj</strong><small>Control del turno</small></button>
+      <button type="button" id="step"><kbd>4</kbd><strong>Avanzar 1 min</strong><small>Paso a paso</small></button>
+      <button type="button" id="radio"><kbd>5</kbd><strong>Consultar flota</strong><small>Canal de radio</small></button>
+      <button type="button" id="fullscreen"><kbd>6</kbd><strong id="fullscreen-label">Pantalla completa</strong><small>Ampliar el puesto</small></button>
+    </div>
+    <p role="status" id="status">Asigna los pedidos y ajusta el orden de las entregas.</p>
+  </section>
   <div class="layout">
     <div>
       <section class="stage" aria-label="Centro de control de distribución">
+        <div class="screen-heading"><h2>Monitor de tráfico</h2><div role="group" aria-label="Rutas en el mapa" class="view-buttons"><button type="button" data-unit="all" aria-pressed="true">Flota</button><button type="button" data-unit="0" aria-pressed="false">FR-01</button><button type="button" data-unit="1" aria-pressed="false">CS-02</button></div></div>
         <div class="metrics">
           <div><span>Hora simulada</span><strong class="time" id="clock">08:00</strong></div>
           <div><span>Entregas</span><strong id="delivered">0 / 5</strong></div>
@@ -34,29 +48,34 @@
         <div class="map"><canvas id="map" width="1080" height="660" role="img" aria-label="Mapa isométrico de la red de reparto. Las paradas y horarios están disponibles en el panel de despacho."></canvas><div class="map-caption">RED DE DISTRIBUCIÓN</div></div>
         <div class="legend"><span style="--key:#52ebca">Furgón refrigerado</span><span style="--key:#ffbb67">Camión seco</span><span style="--key:#ff8f8c">Cierre vial</span></div>
         <div class="brief"><h2 id="brief-title"></h2><p id="brief"></p></div>
-        <div class="control-strip">
-          <button type="button" class="primary" id="dispatch">Despachar flota</button>
-          <button type="button" id="pause" hidden>Pausar</button>
-          <button type="button" id="step" hidden>Avanzar 1 min</button>
-          <button type="button" id="reset">Reiniciar misión</button>
-          <p role="status" id="status">Asigna los pedidos y ajusta el orden de las entregas.</p>
-        </div>
       </section>
       <section class="incident" id="incident" aria-labelledby="incident-title" hidden>
-        <h2 id="incident-title">Cierre de vía durante el reparto</h2><p id="incident-text"></p>
-        <button type="button" class="primary" id="resume">Confirmar rutas y continuar</button>
+        <h2 id="incident-title">Alerta de tráfico · Vía cerrada</h2><p id="incident-text"></p>
+        <div class="incident-actions">
+          <button type="button" id="acknowledge">Acusar recibo</button>
+          <button type="button" class="primary" id="resume">Transmitir nuevo plan</button>
+        </div>
       </section>
       <section class="results" id="results" aria-labelledby="result-title" hidden></section>
     </div>
-    <section class="panel dispatch" aria-label="Plan de despacho">
-      <h2>Pedidos del turno</h2><p class="sub">Ventanas de entrega y unidades de carga por destino.</p>
-      <div id="jobs"></div>
-      <p id="hint" class="hint"></p>
-      <div id="fleet"></div>
-      <p class="turn-footer">Cada entrega requiere tres minutos de descarga. Los vehículos esperan si llegan antes de la apertura.</p>
-    </section>
+    <aside class="station-side" aria-label="Pantallas del puesto de control">
+      <section class="panel dispatch" aria-label="Plan de despacho">
+        <div class="screen-heading"><h2>Plan de despacho</h2><span id="plan-state">0 / 5 asignados</span></div>
+        <div class="dispatch-content">
+          <div id="check-report" class="check-report" hidden></div>
+          <h3>Órdenes de entrega</h3><div id="jobs"></div>
+          <p id="hint" class="hint"></p><div id="fleet"></div>
+          <p class="turn-footer">Cuenta tres minutos de descarga por pedido y considera la espera si el vehículo llega antes de la apertura.</p>
+        </div>
+      </section>
+      <section class="panel radio-panel" aria-labelledby="radio-title">
+        <div class="screen-heading"><h2 id="radio-title">Radio y bitácora</h2><span>CANAL 01</span></div>
+        <ol id="radio-log" role="log" aria-label="Comunicaciones operativas" tabindex="0"></ol>
+      </section>
+    </aside>
   </div>
+  <footer class="station-footer"><button type="button" id="reset">Reiniciar misión</button></footer>
 </main>
-<script type="module" src="./game.mjs"></script>
+<script type="module" src="./console.mjs?v=1"></script>
 </body>
 </html>
