@@ -1,6 +1,6 @@
 import {drawNimbi} from './nimbi-ui.js';
 import {drawStateRegister} from './estado-ui.js';
-import {drawIntegral} from './integral-ui.js?v=20261229-nimbi-permisos';
+import {drawIntegral} from './integral-ui.js?v=20261230-riesgo-gestion';
 import {drawEnt} from './ent-ui.js';
 import {drawConnection} from './connection-ui.js';
 import {summarizeStaff} from './staff-activity.js';
@@ -102,7 +102,7 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.c
 $('tabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;render()}};
 function render(){if(!user)return;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-current',String(x.dataset.tab===tab)));
  $('period').closest('label').hidden=['cases','stateReview','nimbi'].includes(tab);
- if(tab==='cases'){const target=targetIntegral;targetIntegral=null;return drawIntegral($('content'),{admin:admin(),user,initialRut:target?.rut,initialCk:target?.ck,estadoApi:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_estado_academico',{accion,datos},token),api:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_integral',{accion,datos},token),connectionApi:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_conexion_gestion',{accion,datos},token),openLegacy:async x=>{if(!user.periods?.some(p=>p.period===x.periodo))throw Error('El cierre no está disponible para esta cuenta.');await load(x.periodo);if(!model?.tracking[x.clave_rut])throw Error('Ficha histórica no disponible.');openCase(x.clave_rut)},showLegacyList:admin()?()=>{if(!model){status('Seleccione un cierre disponible.',true);return;} $('period').closest('label').hidden=false;drawCases()}:null});}
+ if(tab==='cases'){const target=targetIntegral;targetIntegral=null;return drawIntegral($('content'),{admin:admin(),user,initialRut:target?.rut,initialCk:target?.ck,estadoApi:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_estado_academico',{accion,datos},token),contactApi:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_contacto_inicial',{accion,datos},token),api:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_integral',{accion,datos},token),connectionApi:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_conexion_gestion',{accion,datos},token),openLegacy:async x=>{if(!user.periods?.some(p=>p.period===x.periodo))throw Error('El cierre no está disponible para esta cuenta.');await load(x.periodo);if(!model?.tracking[x.clave_rut])throw Error('Ficha histórica no disponible.');openCase(x.clave_rut)},showLegacyList:admin()?()=>{if(!model){status('Seleccione un cierre disponible.',true);return;} $('period').closest('label').hidden=false;drawCases()}:null});}
  if(tab==='stateReview'){if(!admin()){tab='cases';return render();}return drawStateRegister($('content'),{admin:true,api:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_estado_academico',{accion,datos},token),openFicha:(rut,ck)=>{targetIntegral={rut,ck};tab='cases';render();}});}
  if(tab==='nimbi'){if(!admin()){tab='cases';return render();}return drawNimbi($('content'),{admin:true,api:(accion,datos={})=>jsonRequest('/rest/v1/rpc/seguimiento_nimbi',{accion,datos},token)});}
  if(tab==='connection'&&!admin()){tab='cases';return render();}
