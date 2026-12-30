@@ -1,6 +1,6 @@
 import {drawNimbi} from './nimbi-ui.js';
 import {drawStateRegister} from './estado-ui.js';
-import {drawIntegral} from './integral-ui.js?v=20261230-supervision';
+import {drawIntegral} from './integral-ui.js?v=20261230-supervision-gestion';
 import {drawEnt} from './ent-ui.js';
 import {drawConnection} from './connection-ui.js';
 import {summarizeStaff} from './staff-activity.js';
@@ -78,7 +78,7 @@ $('signin').onsubmit=e=>{
 $('logout').onclick=()=>{const previousToken=token;sessionStorage.removeItem('seguimiento_token');sessionStorage.removeItem('csd_token');token='';showLogin();status('Sesión cerrada.');if(previousToken)fetch(SUPABASE_URL+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:ANON_KEY,Authorization:'Bearer '+previousToken}}).catch(()=>{})};
 async function start(preferred=linkedCase?linkedPeriod:period){
  const oldRole=user?.role;user=await api('inicio');if(!oldRole)tab='cases';if(!admin())tab='cases';
- $('login').hidden=true;$('app').hidden=false;$('identity').textContent=user.role+(supervision()?' · Todas las carreras (consulta)':'')+' · '+user.email;document.querySelectorAll('[data-admin]').forEach(n=>n.hidden=!admin());
+ $('login').hidden=true;$('app').hidden=false;$('identity').textContent=user.role+(supervision()?' · Todas las carreras (gestión)':'')+' · '+user.email;document.querySelectorAll('[data-admin]').forEach(n=>n.hidden=!admin());
  $('staffActivityTab').hidden=!canSeeStaffActivity();
  const periods=user.periods||[];$('period').innerHTML=periods.length?options(periods.map(p=>[p.period,periodName(p.period)]),preferred):'<option>Sin cierres disponibles</option>';
  $('period').disabled=!periods.length;await load(periods.some(p=>p.period===preferred)?preferred:periods[0]?.period||'');
@@ -255,9 +255,8 @@ function openCase(rut){
  '<h3 style="margin-top:20px">Historial de intervenciones</h3>'+(hist||'<p class="muted">Aún no se registran intervenciones.</p>')+
  (t.closed?'':'<form id="eventForm"><h3>Registrar intervención</h3><div class="fields"><label>Canal<select name="channel">'+options(['Correo institucional','Llamada','Reunión','Aula virtual','Otro'])+'</select></label><label>Resultado<select name="outcome">'+options(['Intento sin respuesta','Contacto efectivo','Derivado','Cerrado','Cerrado por acción académica alternativa'])+'</select></label></div><label>Gestión realizada y acuerdos<textarea name="note" required maxlength="4000"></textarea></label><label>Recurso del CSD recomendado<input name="csd" maxlength="300"></label><div class="fields"><label>Área de derivación<input name="referral" maxlength="300"></label><label>Próximo seguimiento<input name="next_date" type="date"></label></div><p id="suggestedDate" class="muted"></p><label>Motivo si modifica la fecha sugerida<input name="reason" maxlength="1000"></label><label>Evidencia CSD<select name="evidence">'+options(['No solicitada','Pendiente','Recibida','Revisada','No recibida'],t.evidence||'No solicitada')+'</select></label><p class="muted">Al recomendar un recurso CSD, solicite al estudiante enviar evidencia de realización al responsable por canal institucional en cuatro semanas. Registre su recepción y revisión en una intervención posterior.</p><label class="notice"><input type="checkbox" name="cerrar" value="true" id="closeCase"> Confirmo que las gestiones se encuentran concluidas y solicito cerrar este caso. Si el estudiante retoma el contacto y su ficha sigue vigente, podrá reabrirla.</label><button>Guardar intervención</button></form>');
  if(supervision()){
-  $('caseDetail').querySelectorAll('form,#closeWithoutReply,#downloadCase').forEach(el=>el.remove());
-  const p=document.createElement('p');p.className='notice';p.textContent='Supervisión transversal: ficha histórica de consulta.';$('caseDetail').prepend(p);
-  if(!dialog.open)dialog.showModal();return;
+  $('downloadCase').hidden=true;
+  const p=document.createElement('p');p.className='notice';p.textContent='Supervisión transversal: las intervenciones conservarán la asignación original.';$('caseDetail').prepend(p);
  }
  if(!dialog.open)dialog.showModal();
  const refresh=async()=>{const p=period;const raw=await api('leer',{periodo:p});if(p!==period||!user)return;model={...model,...raw,analysis:analyze(raw.rows)};render();openCase(rut)};
@@ -397,7 +396,7 @@ function drawTeam(){
   const invite=['Jefatura','Supervisión'].includes(m.role)&&m.active&&!m.linked?'<button data-invite="'+i+'">'+(linked==='Enlace vigente'?'Renovar enlace':'Generar enlace de activación')+'</button>':'';
   return [html(m.email),html(m.role),permission,linked,'<div class="actions">'+invite+permit+'</div>'];
  });
- $('content').innerHTML='<section class="card"><h2>Equipo de seguimiento</h2><p>Dirección y Jefaturas gestionan sus casos. Supervisión consulta todas las carreras sin modificar gestiones ni acceder a acciones exclusivas de Dirección. Los perfiles de Consejería se conservan para la trazabilidad histórica; sus intervenciones se incorporan mediante NIMBI. Genere enlaces únicamente para integrantes habilitados pendientes.</p><form id="memberForm"><div class="fields"><label>Correo institucional<input name="email" type="email" required></label><label>Perfil<select name="role">'+options(['Jefatura','Supervisión'])+'</select></label></div><button>Habilitar integrante</button></form></section><section class="card"><h2>Integrantes</h2>'+(members.length?table(['Correo','Perfil','Acceso','Cuenta','Acciones'],rows):'<p>Aún no hay integrantes habilitados.</p>')+'</section>';
+ $('content').innerHTML='<section class="card"><h2>Equipo de seguimiento</h2><p>Dirección y Jefaturas gestionan sus casos. Supervisión consulta y gestiona los casos de todas las carreras, incluido su cierre y reapertura, sin acceder a las acciones exclusivas de Dirección. Los perfiles de Consejería se conservan para la trazabilidad histórica; sus intervenciones se incorporan mediante NIMBI. Genere enlaces únicamente para integrantes habilitados pendientes.</p><form id="memberForm"><div class="fields"><label>Correo institucional<input name="email" type="email" required></label><label>Perfil<select name="role">'+options(['Jefatura','Supervisión'])+'</select></label></div><button>Habilitar integrante</button></form></section><section class="card"><h2>Integrantes</h2>'+(members.length?table(['Correo','Perfil','Acceso','Cuenta','Acciones'],rows):'<p>Aún no hay integrantes habilitados.</p>')+'</section>';
  async function save(values){await api('equipo',values);user=await api('inicio');if(!admin())return;drawTeam();status('Acceso de equipo actualizado.')}
  const setup=document.createElement('button');
  setup.className='secondary';setup.textContent='Generar clave de sincronización IPG';
