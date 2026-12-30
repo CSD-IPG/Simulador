@@ -10,6 +10,7 @@ on:
       - seguimiento-csd-correo
       - seguimiento-nimbi
       - seguimiento-nimbi-permisos
+      - seguimiento-riesgo-contacto-inicial
       - main
     paths:
       - 'escuela/seguimiento/**'
@@ -22,6 +23,7 @@ on:
       - 'supabase/sql/seguimiento_acceso_csd*.sql'
       - 'supabase/sql/seguimiento_csd_correo*.sql'
       - 'supabase/sql/seguimiento_nimbi*.sql'
+      - 'supabase/sql/seguimiento_riesgo_contacto*.sql'
       - '.github/workflows/seguimiento-ent.yml'
   pull_request:
     paths:

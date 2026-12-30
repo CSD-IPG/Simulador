@@ -20,7 +20,7 @@ const bytes=await zip.generateAsync({type:'nodebuffer'});
 let browser;
 try{
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
- const page=await browser.newPage();let imported=false,previews=0,saves=0,errors=[];
+ const page=await browser.newPage();let imported=false,previews=0,saves=0,prepared=0,errors=[];
  const base={rut:'0-0',ck:'carreraqa',carrera:'Carrera QA',nombre:'Persona QA',periodo:'2026-05',corte:'2026-12-21',fuente:'conexion',riesgo:true,total:1,alertas:1,extra:{nunca:0,dias:7},detalle:[]};
  const link={...base,origen:'automatico',abierto:true,responsable:null,supervisor:'qa@example.invalid',clave_rut:'0-0'};
  const source={periodos:{conexion:'2026-05'},fuentes:[base],vinculos:[link],casos:[],csd_accesos:[],observaciones:[]};
@@ -33,6 +33,7 @@ try{
  if(accion==='historial')result=imported?[{fecha:'2026-12-29T15:00:00Z',filas:1,nuevas:1,repetidas:0,revisiones:0,excluidas:0,antiguas:0,lotes:1}]:[];
  if(accion==='previsualizar'||accion==='importar'){assert.equal(datos.rows.length,1);assert.equal(datos.rows[0].id_gestion,'11');assert(!JSON.stringify(datos.rows).includes('privado@example.invalid'));assert(!JSON.stringify(datos.rows).includes('999999999'));if(accion==='previsualizar')previews++;else{assert.equal(datos.confirmado,true);saves++;imported=true;}result={filas:1,nuevas:1,repetidas:0,revisiones:0,excluidas:0,antiguas:0};}
  }
+ if(u.endsWith('/seguimiento_contacto_inicial')){if(accion==='preparar'){assert.equal(datos.confirmado,true);prepared++;}result={estudiantes_elegibles:prepared?0:1,motivos_elegibles:prepared?0:1,notas:0,conexion:prepared?0:1,ent:0,sin_correo_verificado:prepared?1:0,enviados:0,preparados_ahora:prepared?1:0,transportador_habilitado:false};}
  if(u.endsWith('/seguimiento_integral'))result={...source,nimbi:imported?[{rut:'0-0',ck:'carreraqa',estado:'Cerrado',ultima:'2026-12-21',cantidad:1,revisar:true}]:[],historial:accion==='ficha'&&imported?[{rut:'0-0',ck:'carreraqa',origen:'nimbi',periodo:'2026-05',id:'test-nimbi',autor:'Gestor QA',fecha:'2026-12-20T03:00:00Z',canal:'Email',resultado:'Cerrado',nota:'Gestión NIMBI sintética'}]:[]};
  if(u.endsWith('/seguimiento_estado_academico'))result={observacion:null,historial:[]};
  if(result===undefined){errors.push('RPC inesperada '+accion);return route.fulfill({status:500,body:'{}'});}return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(result)});});
@@ -40,7 +41,7 @@ try{
  await page.getByRole('button',{name:'Carga NIMBI'}).click();await page.locator('#nimbi-file').setInputFiles({name:'reporte-qa.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:bytes});
  await page.locator('#nimbi-preview').click();await page.getByText('Validación finalizada. Confirme para guardar las gestiones elegibles.').waitFor();assert.equal(previews,1);assert.equal(saves,0);
  page.once('dialog',d=>d.accept());await page.locator('#nimbi-save').click();await page.getByText('Importación registrada. Consulte la cartera y las fichas consolidadas.').waitFor();assert.equal(saves,1);
- await page.getByRole('button',{name:'Seguimiento',exact:true}).click();await page.getByRole('heading',{name:'Cartera integral de estudiantes'}).waitFor();assert.match(await page.locator('#int-list').innerText(),/Gestión NIMBI/);assert.match(await page.locator('#int-list').innerText(),/Revisar cierre/);
- await page.locator('select[name=nimbi]').selectOption('revisar');assert.equal(await page.locator('[data-person]').count(),1);await page.locator('[data-person]').click();await page.getByRole('heading',{name:'Bitácora consolidada'}).waitFor();assert.match(await page.locator('#int-events').innerText(),/Gestión NIMBI sintética/);assert.equal(errors.length,0,errors.join('\n'));
+ await page.getByRole('button',{name:'Seguimiento',exact:true}).click();await page.getByRole('heading',{name:'Cartera integral de estudiantes'}).waitFor();assert.match(await page.locator('#int-list').innerText(),/Gestión NIMBI/);assert.match(await page.locator('#int-list').innerText(),/Cerrado en NIMBI · pendiente Escuela/);
+ await page.getByRole('button',{name:'Preparar correo inicial'}).click();await page.getByRole('heading',{name:'Primer contacto institucional'}).waitFor();assert.equal(prepared,0);await page.getByRole('button',{name:'Confirmar preparación de la cola privada'}).click();await page.getByText('1 contactos preparados; ningún correo enviado. 1 esperan dirección corroborada.').waitFor();assert.equal(prepared,1);await page.locator('#int-contact-close').click();await page.locator('select[name=nimbi]').selectOption('revisar');assert.equal(await page.locator('[data-person]').count(),1);await page.locator('[data-person]').click();await page.getByRole('heading',{name:'Bitácora consolidada'}).waitFor();assert.match(await page.locator('#int-events').innerText(),/Gestión NIMBI sintética/);assert.equal(errors.length,0,errors.join('\n'));
  console.log('NIMBI: carga XLSX, validación, confirmación, alcance, tablero y bitácora comprobados en navegador.');
 }finally{await browser?.close();server.close();}
