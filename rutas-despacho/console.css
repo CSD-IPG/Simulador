@@ -1,0 +1,119 @@
+body {
+  background: radial-gradient(ellipse at 44% -18%,#214659,transparent 59%), #07121d;
+}
+main {
+  width: min(100%, 1900px);
+  max-width: none;
+  padding: 13px clamp(12px,2.2vw,38px) 28px;
+}
+.intro { margin: 15px 0; }
+.intro h1 { font-size: clamp(2.25rem,4.4vw,4rem); }
+.intro p { margin-top: 5px; }
+.command-deck {
+  border: 1px solid #496979;
+  border-top-color: #638698;
+  border-radius: 13px;
+  background: linear-gradient(#1b3344,#101d2a);
+  box-shadow: 0 8px 28px #020a14a0,inset 0 1px 0 #a4d4e52b;
+  padding: 10px 12px 9px;
+  margin-bottom: 13px;
+}
+.deck-head,.screen-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.deck-head { margin-bottom: 8px; }
+.phase-lamp {
+  color:#acfae5;
+  font: 750 .83rem ui-monospace,monospace;
+}
+.phase-lamp::before {
+  content:"";
+  display:inline-block;
+  width:8px;height:8px;
+  margin-right:7px;border-radius:50%;
+  background:currentColor;box-shadow:0 0 10px currentColor;
+}
+.phase-lamp[data-phase=incident] { color:#ffbd8d; }
+.command-keys {
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:8px;
+}
+.command-keys button {
+  min-height:70px;
+  text-align:left;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-content:center;
+  column-gap:8px;
+  background:linear-gradient(#315065,#1b3244);
+  border-color:#608192 #456071 #08111c;
+  box-shadow:0 3px 0 #07121c;
+}
+.command-keys button:hover:not(:disabled) { background:#385d73; }
+.command-keys button:active:not(:disabled) { transform:translateY(2px);box-shadow:none; }
+.command-keys button strong { font-size: .92rem; }
+.command-keys button small { grid-column:2;color:#cee0e9; }
+.command-keys kbd {
+  align-self:center;grid-row:span 2;
+  padding:4px 6px;border:1px solid #6b8999;border-radius:5px;
+  background:#081a28;color:#d0e8f2;font:700 .9rem ui-monospace,monospace;
+}
+.command-keys .primary:not(:disabled) { background:linear-gradient(#b5fee6,#5eddbb);border-color:#b7fcea #7be3cd #296357; }
+.command-keys .primary:not(:disabled) small { color:#104c44; }
+.command-keys .primary:disabled { color:#e4f0f4; }
+.command-deck #status { margin-top:10px;font-size:.9rem;color:#d6e9f1; }
+.command-deck #status.error { color:#ffbcad; }
+.layout { grid-template-columns:minmax(0,1fr) minmax(350px,430px); }
+.station-side { display:grid;gap:12px; }
+.screen-heading {
+  background:#1a3346;padding:9px 13px;
+  border-bottom:1px solid #35576a;
+}
+.screen-heading span { color:#aee9e1;font:700 .78rem ui-monospace,monospace; }
+.view-buttons { display:flex;gap:4px; }
+.view-buttons button { min-height:34px;font:700 .78rem ui-monospace,monospace;padding:4px 8px; }
+.view-buttons [aria-pressed=true] { background:#204f50;color:#a4ffea;border-color:#70cdb6; }
+.stage .metrics { background:#0c1e2d;border-bottom:1px solid #2f5865; }
+.stage .metrics strong { font-size:clamp(1.1rem,2.2vw,1.6rem); }
+.stage .map { box-shadow:inset 0 0 20px #050b12; }
+.stage .map canvas { background:#112d40; }
+.dispatch { padding:0; }
+.dispatch-content { padding:11px 13px; }
+.check-report { margin-bottom:10px;padding:8px 10px;border-radius:7px;border:1px solid #5b7d87;background:#0a1c2a; }
+.check-report ul { margin:4px 0;padding-left:19px; }
+.check-report li { font-size:.86rem;margin:3px 0; }
+.radio-panel ol {
+  height:176px;
+  overflow:auto;
+  margin:0;
+  padding:4px 12px;
+  list-style:none;
+  background:#091b29;
+}
+.radio-panel li {
+  padding:7px 0;
+  border-bottom:1px solid #254352;
+  color:#d5e6ec;font-size:.83rem;
+}
+.radio-panel time { color:#a3ecd9;margin-right:8px;font:700 .78rem ui-monospace,monospace; }
+.radio-panel li[data-alert=true] { color:#ffc39d; }
+.incident-actions { display:flex;gap:8px;flex-wrap:wrap; }
+body[data-phase=incident] .command-deck { border-color:#a87461; }
+.station-footer { margin-top:14px; }
+@media (max-width:1100px) {
+  .command-keys { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .command-keys button { min-height:54px; }
+}
+@media (max-width:940px) {
+  .layout { grid-template-columns:1fr; }
+}
+@media (max-width:520px) {
+  .command-keys { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .command-keys button { padding:5px;gap:4px; }
+  .command-keys button strong { font-size:.86rem; }
+}
